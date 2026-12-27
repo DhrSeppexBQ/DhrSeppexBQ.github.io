@@ -423,7 +423,7 @@ function renderNutrition() {
           <p class="title">Calorieën vandaag</p>
           <p class="sub">E ${totalP}g • K ${totalC}g • V ${totalF}g</p>
         </div>
-        <span class="badge">${totalKcal} / ${db.calorieGoal} kcal</span>
+        <span class="badge" style="cursor:pointer;" onclick="openSettingsModal()" title="Doel aanpassen">${totalKcal} / ${db.calorieGoal} kcal ✎</span>
       </div>
       <div class="progress-bar"><div class="progress-fill" style="width:${Math.min(100, (totalKcal / db.calorieGoal) * 100)}%"></div></div>
     </section>
@@ -688,7 +688,6 @@ function openRemindersModal() {
 
           ${supported ? `
             <div class="btns">
-              <button onclick="subscribeToPush()">🔔 Dagelijkse push aanzetten</button>
               <button onclick="sendTestNotification()">Testmelding</button>
             </div>
           ` : `<p class="sub">Zet de app op je beginscherm (iOS Safari) om meldingen te gebruiken.</p>`}
@@ -732,56 +731,26 @@ async function sendTestNotification() {
       body: "Vergeet je dagelijkse creatine niet af te vinken.",
       tag: "fitness-test"
     });
-    alert("Testmelding verzonden naar Android ✓");
+    alert("Testmelding verzonden ✓");
   } catch (err) {
     alert("Fout bij melding: " + err.message);
   }
 }
 
+async function saveReminders() {
+  db.reminders.creatineEnabled = document.getElementById("remCreatineOn").checked;
+  db.reminders.creatineTime = document.getElementById("remCreatineTime").value;
+  db.reminders.activitiesEnabled = document.getElementById("remActOn").checked;
+  db.reminders.activitiesTime = document.getElementById("remActTime").value;
+  saveDb();
 
-// Voorbeeld: vervang de bestaande click-handler van je Opslaan-knop
-saveRemindersBtn.addEventListener("click", async () => {
-  // 1. Lees de huidige waarden uit je modal
-  const prefs = {
-    creatineEnabled: creatineEnabledCheckbox.checked,
-    creatineTime: creatineTimeInput.value,
-    activitiesEnabled: activitiesEnabledCheckbox.checked,
-    activitiesTime: activitiesTimeInput.value,
-    timeZone: "Europe/Brussels"
-  };
-
-  // 2. Sla lokaal op (zoals je al deed)
-  localStorage.setItem("reminderPrefs", JSON.stringify(prefs));
-
-  // 3. Als er minstens 1 herinnering aan staat, regel meteen de push-koppeling + sync naar Cloudflare
-  if (prefs.creatineEnabled || prefs.activitiesEnabled) {
-    try {
-      const perm = await Notification.requestPermission();
-      if (perm === "granted" && "serviceWorker" in navigator) {
-        const reg = await navigator.serviceWorker.ready;
-        let sub = await reg.pushManager.getSubscription();
-        if (!sub) {
-          sub = await reg.pushManager.subscribe({
-            userVisibleOnly: true,
-            applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
-          });
-        }
-
-        await fetch("https://winter-base-d35e.seppe-vdbroek.workers.dev/subscribe", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ subscription: sub, preferences: prefs })
-        });
-      }
-    } catch (err) {
-      console.error("Push synchronisatie mislukt:", err);
-    }
+  if (db.reminders.creatineEnabled || db.reminders.activitiesEnabled) {
+    await subscribeToPush();
+  } else {
+    await syncPushPreferences(true);
   }
-
-  // Sluit de modal
-  closeRemindersModal();
-});
-
+  closeModal();
+}
 
 function urlBase64ToUint8Array(base64String) {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
