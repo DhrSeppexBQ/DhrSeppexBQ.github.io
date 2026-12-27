@@ -1186,9 +1186,11 @@ let currentUser = null;
 async function initAuth() {
   const { data: { session } } = await sb.auth.getSession();
   currentUser = session?.user || null;
+  updateAccountButton();
 
   sb.auth.onAuthStateChange(async (_event, session) => {
     currentUser = session?.user || null;
+    updateAccountButton();
     if (currentUser) {
       await pullFromCloud();
     }
@@ -1210,6 +1212,7 @@ async function signInWithGoogle() {
 async function signOutGoogle() {
   await sb.auth.signOut();
   currentUser = null;
+  updateAccountButton();
   closeModal();
   render();
 }
@@ -1319,10 +1322,11 @@ async function openAccountModal() {
 
   listEl.innerHTML = rows.map((u, i) => `
     <div class="list-item">
-      <div style="display:flex; align-items:center; gap:8px;">
+      <div style="display:flex; align-items:center; gap:10px;">
         <strong>#${i + 1}</strong>
+        ${u.avatar_url ? `<img src="${u.avatar_url}" alt="" class="avatar-icon" style="width:28px; height:28px;" />` : `<span style="font-size:20px;">👤</span>`}
         <div>
-          <div class="title">${u.display_name || "Gebruiker"}</div>
+          <div class="title">${u.display_name || "Vriend"}</div>
           <div class="sub">${u.public_stats?.pushups || 0} push-ups • Creatine: ${u.public_stats?.creatineDone ? "✓" : "✗"} • ${u.public_stats?.todayKcal || 0} kcal</div>
         </div>
       </div>
@@ -1332,6 +1336,23 @@ async function openAccountModal() {
 
 // Start auth zodra de pagina laadt
 initAuth();
+
+function updateAccountButton() {
+  const btn = document.getElementById("accountBtn");
+  if (!btn) return;
+  if (currentUser) {
+    const avatar = currentUser.user_metadata?.avatar_url;
+    if (avatar) {
+      btn.innerHTML = `<img src="${avatar}" alt="Profiel" class="avatar-icon" />`;
+    } else {
+      btn.textContent = "🟢";
+    }
+    btn.title = "Vrienden & Leaderboard";
+  } else {
+    btn.textContent = "👥";
+    btn.title = "Inloggen met Google";
+  }
+}
 
 /* ---------- Service Worker ---------- */
 if ("serviceWorker" in navigator) {
