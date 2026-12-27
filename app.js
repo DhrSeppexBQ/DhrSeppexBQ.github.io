@@ -1015,7 +1015,7 @@ function importBackup(event) {
 
 /* ---------- Service Worker ---------- */
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("JS/sw.js", { scope: "./" }).catch(console.error);
+  navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(console.error);
 }
 
 render();
