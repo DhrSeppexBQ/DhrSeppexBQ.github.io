@@ -80,12 +80,18 @@ async function saveReminders() {
   db.reminders.activitiesTime = document.getElementById("remActTime").value;
   saveDb();
 
-  if (db.reminders.creatineEnabled || db.reminders.activitiesEnabled) {
-    await subscribeToPush();
-  } else {
-    await syncPushPreferences(true);
+  try {
+    if (db.reminders.creatineEnabled || db.reminders.activitiesEnabled) {
+      await subscribeToPush();
+    } else {
+      await syncPushPreferences(true);
+    }
+  } catch (err) {
+    console.error("Push sync fout:", err);
+    alert("Tijden lokaal opgeslagen, maar push-sync gaf een fout: " + err.message);
+  } finally {
+    closeModal();
   }
-  closeModal();
 }
 
 function urlBase64ToUint8Array(base64String) {
