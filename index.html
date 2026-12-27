@@ -22,7 +22,10 @@
 
     <div style="display:flex; gap:6px;">
       <button class="small" onclick="openStatsModal()" title="Statistieken">📊</button>
-      <button class="small" onclick="toggleTheme()" title="Donker/licht">🌓</button>
+      <div class="theme-dropdown-wrap">
+        <button id="themeBtn" class="small" onclick="toggleThemeMenu(event)" title="Thema kiezen">🌓</button>
+        <div id="themeMenu" class="theme-menu hidden"></div>
+      </div>
       <button class="small" onclick="openSettingsModal()" title="Instellingen">⚙️</button>
       <button id="accountBtn" class="icon-btn" onclick="openAccountModal()" title="Account & Vrienden">👥</button>
       <button class="small" onclick="openRemindersModal()" title="Herinneringen">🔔</button>

@@ -6,9 +6,12 @@
   --text: #1c2214;
   --muted: #5d6652;
   --border: #dde5d0;
+  --btn-bg: #eef3e4;
+  --track-bg: #e3e8db;
   --warn: #b45309;
   --danger: #b91c1c;
 }
+
 body.dark {
   --bg: #12160f;
   --card: #1b2117;
@@ -17,9 +20,12 @@ body.dark {
   --text: #eef3e8;
   --muted: #9aa68f;
   --border: #2c3525;
+  --btn-bg: #262f20;
+  --track-bg: #2b3424;
 }
-body.dark button { background: #262f20; color: var(--text); }
-body.dark .chip { background: #262f20; color: var(--text); border: 1px solid var(--border); }
+
+body.dark button { background: var(--btn-bg); color: var(--text); }
+body.dark .chip { background: var(--btn-bg); color: var(--text); border: 1px solid var(--border); }
 body.dark .list-item { border-bottom-color: var(--border); }
 body.dark button.primary { background: var(--primary); color: #12160f; }
 body.dark .tab-bar, body.dark .modal, body.dark input, body.dark select {
@@ -27,7 +33,7 @@ body.dark .tab-bar, body.dark .modal, body.dark input, body.dark select {
   color: var(--text);
   border-color: var(--border);
 }
-body.dark .progress-bar { background: #2b3424; }
+body.dark .progress-bar { background: var(--track-bg); }
 
 /* Theme: Zwart / Grijs (Stealth) */
 body.theme-stealth {
@@ -38,6 +44,8 @@ body.theme-stealth {
   --text: #f4f4f5;
   --muted: #a1a1aa;
   --border: #323236;
+  --btn-bg: #26262a;
+  --track-bg: #2d2d32;
 }
 body.theme-stealth .hero { border-color: #3f3f46; }
 body.theme-stealth button.primary { background: #e4e4e7; color: #09090b; }
@@ -51,6 +59,8 @@ body.theme-blue {
   --text: #eff6ff;
   --muted: #93b0d4;
   --border: #223654;
+  --btn-bg: #1b2c44;
+  --track-bg: #1e314d;
 }
 body.theme-blue .hero { border-color: #2563eb; }
 body.theme-blue button.primary { background: #3b82f6; color: #ffffff; }
@@ -64,9 +74,48 @@ body.theme-ember {
   --text: #fff7ed;
   --muted: #b8a399;
   --border: #3d302a;
+  --btn-bg: #2d2522;
+  --track-bg: #352b27;
 }
 body.theme-ember .hero { border-color: #ea580c; }
 body.theme-ember button.primary { background: #f97316; color: #141110; }
+
+/* Dropdown voor thema-keuze */
+.theme-dropdown-wrap {
+  position: relative;
+}
+.theme-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 170px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 6px;
+  display: grid;
+  gap: 4px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.35);
+  z-index: 300;
+}
+.theme-option {
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.theme-option:hover,
+.theme-option.active {
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 700;
+}
 
 *, *::before, *::after {
   box-sizing: border-box;

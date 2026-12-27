@@ -56,14 +56,41 @@ function applyTheme() {
   }
 }
 
-function toggleTheme() {
-  const order = THEMES.map(t => t.id);
-  const current = getCurrentTheme();
-  const next = order[(order.indexOf(current) + 1) % order.length];
-  db.theme = next;
-  db.darkMode = next !== "light";
+function setTheme(themeId) {
+  db.theme = themeId;
+  db.darkMode = themeId !== "light";
+  document.getElementById("themeMenu")?.classList.add("hidden");
   saveDb();
 }
+
+function toggleThemeMenu(event) {
+  if (event) event.stopPropagation();
+  const menu = document.getElementById("themeMenu");
+  if (!menu) return;
+
+  const isHidden = menu.classList.contains("hidden");
+  if (isHidden) {
+    const current = getCurrentTheme();
+    menu.innerHTML = THEMES.map(t => `
+      <button type="button" class="theme-option ${t.id === current ? "active" : ""}" onclick="setTheme('${t.id}')">
+        <span>${t.label}</span>
+        <span>${t.id === current ? "✓" : ""}</span>
+      </button>
+    `).join("");
+    menu.classList.remove("hidden");
+  } else {
+    menu.classList.add("hidden");
+  }
+}
+
+document.addEventListener("click", (e) => {
+  const wrap = document.querySelector(".theme-dropdown-wrap");
+  const menu = document.getElementById("themeMenu");
+  if (menu && wrap && !wrap.contains(e.target)) {
+    menu.classList.add("hidden");
+  }
+});
+
 
 function switchTab(tab, isBack = false) {
   if (!isBack && tab !== currentTab) {
