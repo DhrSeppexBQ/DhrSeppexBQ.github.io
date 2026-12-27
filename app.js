@@ -1265,7 +1265,7 @@ async function pullFromCloud() {
   }
   if (data && data.app_data && Object.keys(data.app_data).length > 0) {
     db = { ...structuredClone(defaultDb), ...data.app_data };
-    localStorage.setItem(DB_KEY, JSON.stringify(db));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
     render();
   } else {
     // Eerste keer inloggen: huidige lokale data meteen naar de cloud zetten
