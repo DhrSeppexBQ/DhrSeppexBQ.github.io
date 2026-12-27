@@ -30,14 +30,33 @@
     </div>
 
     <div style="display:flex; gap:6px;">
-      <button class="small" onclick="openStatsModal()" title="Statistieken">📊</button>
+      <!-- Statistieken -->
+      <button class="small" onclick="openStatsModal()" title="Statistieken">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      </button>
+
+      <!-- Thema -->
       <div class="theme-dropdown-wrap">
-        <button id="themeBtn" class="small" onclick="toggleThemeMenu(event)" title="Thema kiezen">🌓</button>
+        <button id="themeBtn" class="small" onclick="toggleThemeMenu(event)" title="Thema kiezen">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
         <div id="themeMenu" class="theme-menu hidden"></div>
       </div>
-      <button class="small" onclick="openSettingsModal()" title="Instellingen">⚙️</button>
-      <button id="accountBtn" class="icon-btn" onclick="openAccountModal()" title="Account & Vrienden">👥</button>
-      <button class="small" onclick="openRemindersModal()" title="Herinneringen">🔔</button>
+
+      <!-- Instellingen -->
+      <button class="small" onclick="openSettingsModal()" title="Instellingen">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+
+      <!-- Account / Vrienden (wordt vervangen door profielfoto zodra je bent ingelogd) -->
+      <button id="accountBtn" class="small" onclick="openAccountModal()" title="Account & Vrienden">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      </button>
+
+      <!-- Herinneringen -->
+      <button class="small" onclick="openRemindersModal()" title="Herinneringen">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      </button>
     </div>
   </header>
 
@@ -58,10 +77,25 @@
   <main id="tab-nutrition" class="hidden"></main>
 
   <nav class="tab-bar">
-    <button class="tab-btn active" data-tab="today" onclick="switchTab('today')"><span class="ico">📅</span>Vandaag</button>
-    <button class="tab-btn" data-tab="activities" onclick="switchTab('activities')"><span class="ico">💪</span>Activiteiten</button>
-    <button class="tab-btn" data-tab="monster" onclick="switchTab('monster')"><span class="ico">⚡</span>Monster</button>
-    <button class="tab-btn" data-tab="nutrition" onclick="switchTab('nutrition')"><span class="ico">🍽️</span>Voeding</button>
+    <button class="tab-btn active" data-tab="today" onclick="switchTab('today')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <span>Vandaag</span>
+    </button>
+
+    <button class="tab-btn" data-tab="activities" onclick="switchTab('activities')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+      <span>Activiteiten</span>
+    </button>
+
+    <button class="tab-btn" data-tab="monster" onclick="switchTab('monster')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      <span>Monster</span>
+    </button>
+
+    <button class="tab-btn" data-tab="nutrition" onclick="switchTab('nutrition')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+      <span>Voeding</span>
+    </button>
   </nav>
 
   <div id="modalRoot"></div>
