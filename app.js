@@ -1239,14 +1239,15 @@ function scheduleCloudSync() {
 
 async function pushToCloud() {
   if (!currentUser) return;
-  const payload = {
-    id: currentUser.id,
-    display_name: currentUser.user_metadata?.full_name || currentUser.email.split("@")[0],
-    avatar_url: currentUser.user_metadata?.avatar_url || "",
-    app_data: db,
-    public_stats: buildPublicStats(),
-    updated_at: new Date().toISOString()
-  };
+    const payload = {
+      id: currentUser.id,
+      email: (currentUser.email || "").toLowerCase(),
+      display_name: currentUser.user_metadata?.full_name || currentUser.email.split("@")[0],
+      avatar_url: currentUser.user_metadata?.avatar_url || "",
+      app_data: db,
+      public_stats: buildPublicStats(),
+      updated_at: new Date().toISOString()
+    };
   const { error } = await sb.from("user_profiles").upsert(payload);
   if (error) console.error("Cloud sync fout:", error);
 }
@@ -1278,60 +1279,68 @@ async function openAccountModal() {
     document.getElementById("modalRoot").innerHTML = `
       <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
         <div class="modal">
-          <h2>Account & Leaderboard</h2>
-          <p class="sub" style="margin:8px 0 14px;">Log in met Google om je stats veilig in de cloud op te slaan en te vergelijken met je vrienden.</p>
-          <div class="btns">
-            <button onclick="closeModal()">Sluiten</button>
-            <button class="primary" onclick="signInWithGoogle()">Inloggen met Google</button>
+          <h2>Vrienden & Leaderboard</h2>
+          <p class="sub" id="lbLoading">Stats van vandaag laden...</p>
+          <div id="lbList" style="margin:10px 0;"></div>
+
+          <div style="margin-top:12px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.08);">
+            <div class="sub" style="margin-bottom:6px;">Vriend toevoegen (Google e-mail)</div>
+            <div style="display:flex; gap:6px;">
+              <input id="friendEmailInput" type="email" placeholder="vriend@gmail.com" style="flex:1; padding:8px 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:rgba(0,0,0,0.25); color:inherit;" />
+              <button class="primary" onclick="addFriendByEmail()">+</button>
+            </div>
+            <div id="friendMsg" class="sub" style="margin-top:4px;"></div>
+          </div>
+
+          <div class="btns" style="margin-top:12px;">
+            <button class="danger" onclick="signOutGoogle()">Uitloggen</button>
+            <button class="primary" onclick="closeModal()">Sluiten</button>
           </div>
         </div>
       </div>
     `;
-    return;
-  }
 
-  document.getElementById("modalRoot").innerHTML = `
-    <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
-      <div class="modal">
-        <h2>Leaderboard</h2>
-        <p class="sub" id="lbLoading">Stats van vandaag laden...</p>
-        <div id="lbList" style="margin:10px 0;"></div>
-        <div class="btns">
-          <button class="danger" onclick="signOutGoogle()">Uitloggen</button>
-          <button class="primary" onclick="closeModal()">Sluiten</button>
+    // Haal ID's van jouw vrienden op
+    const { data: links } = await sb
+      .from("friendships")
+      .select("user_id, friend_id");
+
+    const allowedIds = new Set([currentUser.id]);
+    (links || []).forEach(l => {
+      allowedIds.add(l.user_id);
+      allowedIds.add(l.friend_id);
+    });
+
+    const { data, error } = await sb
+      .from("user_profiles")
+      .select("id, display_name, avatar_url, public_stats")
+      .in("id", Array.from(allowedIds));
+
+    const loadingEl = document.getElementById("lbLoading");
+    const listEl = document.getElementById("lbList");
+    if (!listEl) return;
+
+    if (error) {
+      loadingEl.textContent = "Kon leaderboard niet laden.";
+      return;
+    }
+
+    loadingEl.textContent = `Ingelogd als ${currentUser.user_metadata?.full_name || currentUser.email}`;
+    const rows = (data || []).sort((a, b) => (b.public_stats?.pushups || 0) - (a.public_stats?.pushups || 0));
+
+    listEl.innerHTML = rows.map((u, i) => `
+      <div class="list-item">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <strong>#${i + 1}</strong>
+          ${u.avatar_url ? `<img src="${u.avatar_url}" alt="" class="avatar-icon" style="width:28px; height:28px;" />` : `<span style="font-size:20px;">👤</span>`}
+          <div>
+            <div class="title">${u.display_name || "Vriend"}</div>
+            <div class="sub">${u.public_stats?.pushups || 0} push-ups • Creatine: ${u.public_stats?.creatineDone ? "✓" : "✗"} • ${u.public_stats?.todayKcal || 0} kcal</div>
+          </div>
         </div>
       </div>
-    </div>
-  `;
-
-  const { data, error } = await sb
-    .from("user_profiles")
-    .select("display_name, avatar_url, public_stats");
-
-  const loadingEl = document.getElementById("lbLoading");
-  const listEl = document.getElementById("lbList");
-  if (!listEl) return;
-
-  if (error) {
-    loadingEl.textContent = "Kon leaderboard niet laden.";
-    return;
+    `).join("") || `<p class="sub">Nog geen stats gevonden.</p>`;
   }
-
-  loadingEl.textContent = `Ingelogd als ${currentUser.user_metadata?.full_name || currentUser.email}`;
-  const rows = (data || []).sort((a, b) => (b.public_stats?.pushups || 0) - (a.public_stats?.pushups || 0));
-
-  listEl.innerHTML = rows.map((u, i) => `
-    <div class="list-item">
-      <div style="display:flex; align-items:center; gap:10px;">
-        <strong>#${i + 1}</strong>
-        ${u.avatar_url ? `<img src="${u.avatar_url}" alt="" class="avatar-icon" style="width:28px; height:28px;" />` : `<span style="font-size:20px;">👤</span>`}
-        <div>
-          <div class="title">${u.display_name || "Vriend"}</div>
-          <div class="sub">${u.public_stats?.pushups || 0} push-ups • Creatine: ${u.public_stats?.creatineDone ? "✓" : "✗"} • ${u.public_stats?.todayKcal || 0} kcal</div>
-        </div>
-      </div>
-    </div>
-  `).join("") || `<p class="sub">Nog geen stats gevonden.</p>`;
 }
 
 // Start auth zodra de pagina laadt
@@ -1352,6 +1361,49 @@ function updateAccountButton() {
     btn.textContent = "👥";
     btn.title = "Inloggen met Google";
   }
+}
+
+async function addFriendByEmail() {
+  const input = document.getElementById("friendEmailInput");
+  const msg = document.getElementById("friendMsg");
+  if (!input || !msg) return;
+
+  const email = input.value.trim().toLowerCase();
+  if (!email) {
+    msg.textContent = "Vul een e-mailadres in.";
+    return;
+  }
+  if (email === currentUser.email.toLowerCase()) {
+    msg.textContent = "Dat ben jijzelf 😉";
+    return;
+  }
+
+  // Zoek de vriend op in user_profiles
+  const { data: friend, error: findErr } = await sb
+    .from("user_profiles")
+    .select("id, display_name")
+    .eq("email", email)
+    .maybeSingle();
+
+  if (findErr || !friend) {
+    msg.textContent = "Geen gebruiker gevonden (laat je vriend eerst 1x inloggen).";
+    return;
+  }
+
+  // Voeg de vriendschap toe
+  const { error: insertErr } = await sb
+    .from("friendships")
+    .insert({ user_id: currentUser.id, friend_id: friend.id });
+
+  if (insertErr) {
+    msg.textContent = insertErr.code === "23505"
+      ? "Deze vriend staat al in je lijst!"
+      : "Toevoegen mislukt.";
+    return;
+  }
+
+  input.value = "";
+  openAccountModal(); // Vernieuw het leaderboard
 }
 
 /* ---------- Service Worker ---------- */
