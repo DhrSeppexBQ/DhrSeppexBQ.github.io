@@ -37,8 +37,17 @@ function getDay(iso = selectedDateIso) {
 }
 
 function getCurrentTheme() {
-  if (db.theme) return db.theme;
-  return db.darkMode ? "dark" : "light";
+  return localStorage.getItem("fitness_theme") || db.theme || (db.darkMode ? "dark" : "light");
+}
+
+function setTheme(themeId) {
+  localStorage.setItem("fitness_theme", themeId);
+  db.theme = themeId;
+  db.darkMode = themeId !== "light";
+  document.getElementById("themeMenu")?.classList.add("hidden");
+  applyTheme();
+  saveDb();
+  if (typeof pushToCloud === "function") pushToCloud();
 }
 
 function applyTheme() {

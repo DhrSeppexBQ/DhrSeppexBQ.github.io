@@ -1,3 +1,4 @@
+applyTheme();
 initAuth();
 
 if ("serviceWorker" in navigator) {
