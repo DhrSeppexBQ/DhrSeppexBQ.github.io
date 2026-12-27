@@ -64,12 +64,12 @@ function applyTheme() {
   document.documentElement.style.backgroundColor = themeObj.barColor;
 }
 
-
 function setTheme(themeId) {
   db.theme = themeId;
   db.darkMode = themeId !== "light";
   document.getElementById("themeMenu")?.classList.add("hidden");
   saveDb();
+  if (typeof pushToCloud === "function") pushToCloud();
 }
 
 function toggleThemeMenu(event) {

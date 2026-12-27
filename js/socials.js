@@ -163,14 +163,20 @@ async function pullFromCloud() {
     console.error("Ophalen fout:", error);
     return;
   }
-  if (data && data.app_data && Object.keys(data.app_data).length > 0) {
+    if (data && data.app_data && Object.keys(data.app_data).length > 0) {
+    const localTheme = db.theme;
+    const localDark = db.darkMode;
     db = { ...structuredClone(defaultDb), ...data.app_data };
+    if (localTheme) {
+      db.theme = localTheme;
+      db.darkMode = localDark;
+    }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
     render();
   } else {
-    // Eerste keer inloggen: huidige lokale data meteen naar de cloud zetten
     await pushToCloud();
   }
+
 }
 
 let socialTab = "leaderboard"; // "leaderboard" | "friends"
