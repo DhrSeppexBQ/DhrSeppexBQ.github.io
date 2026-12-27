@@ -1306,6 +1306,8 @@ async function openAccountModal() {
     </div>
   `;
 
+  await pushToCloud();
+
   // Haal ID's van jouw vrienden op
   const { data: links } = await sb
     .from("friendships")
