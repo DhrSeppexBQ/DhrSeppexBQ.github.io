@@ -52,25 +52,26 @@ function setTheme(themeId) {
 
 function applyTheme() {
   const theme = getCurrentTheme();
-  document.body.classList.remove("dark", "theme-stealth", "theme-blue", "theme-ember");
+  document.body.classList.remove("dark", "theme-green", "theme-blue", "theme-ember");
 
   if (theme === "dark") {
     document.body.classList.add("dark");
-  } else if (theme === "stealth") {
-    document.body.classList.add("dark", "theme-stealth");
+  } else if (theme === "green") {
+    document.body.classList.add("dark", "theme-green");
   } else if (theme === "blue") {
     document.body.classList.add("dark", "theme-blue");
   } else if (theme === "ember") {
     document.body.classList.add("dark", "theme-ember");
   }
 
-  // Laat de Android/browser statusbalk meekleuren
   const themeObj = THEMES.find(t => t.id === theme);
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme && themeObj?.barColor) {
     metaTheme.setAttribute("content", themeObj.barColor);
   }
-  document.documentElement.style.backgroundColor = themeObj.barColor;
+  if (themeObj?.barColor) {
+    document.documentElement.style.backgroundColor = themeObj.barColor;
+  }
 }
 
 function setTheme(themeId) {

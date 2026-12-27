@@ -12,31 +12,8 @@
   --danger: #b91c1c;
 }
 
+/* Standaard Dark (Zwart / Grijs) */
 body.dark {
-  --bg: #12160f;
-  --card: #1b2117;
-  --primary: #8fc13a;
-  --primary-soft: #26331b;
-  --text: #eef3e8;
-  --muted: #9aa68f;
-  --border: #2c3525;
-  --btn-bg: #262f20;
-  --track-bg: #2b3424;
-}
-
-body.dark button { background: var(--btn-bg); color: var(--text); }
-body.dark .chip { background: var(--btn-bg); color: var(--text); border: 1px solid var(--border); }
-body.dark .list-item { border-bottom-color: var(--border); }
-body.dark button.primary { background: var(--primary); color: #12160f; }
-body.dark .tab-bar, body.dark .modal, body.dark input, body.dark select {
-  background: var(--card);
-  color: var(--text);
-  border-color: var(--border);
-}
-body.dark .progress-bar { background: var(--track-bg); }
-
-/* Theme: Zwart / Grijs (Stealth) */
-body.theme-stealth {
   --bg: #0f0f10;
   --card: #1a1a1d;
   --primary: #d4d4d8;
@@ -47,8 +24,32 @@ body.theme-stealth {
   --btn-bg: #26262a;
   --track-bg: #2d2d32;
 }
-body.theme-stealth .hero { border-color: #3f3f46; }
-body.theme-stealth button.primary { background: #e4e4e7; color: #09090b; }
+body.dark .hero { border-color: #3f3f46; }
+body.dark button { background: var(--btn-bg); color: var(--text); }
+body.dark .chip { background: var(--btn-bg); color: var(--text); border: 1px solid var(--border); }
+body.dark .list-item { border-bottom-color: var(--border); }
+body.dark button.primary { background: #e4e4e7; color: #09090b; }
+body.dark .tab-bar, body.dark .modal, body.dark input, body.dark select {
+  background: var(--card);
+  color: var(--text);
+  border-color: var(--border);
+}
+body.dark .progress-bar { background: var(--track-bg); }
+
+/* Theme: Groen */
+body.theme-green {
+  --bg: #12160f;
+  --card: #1b2117;
+  --primary: #8fc13a;
+  --primary-soft: #26331b;
+  --text: #eef3e8;
+  --muted: #9aa68f;
+  --border: #2c3525;
+  --btn-bg: #262f20;
+  --track-bg: #2b3424;
+}
+body.theme-green .hero { border-color: #3d4f2c; }
+body.theme-green button.primary { background: var(--primary); color: #12160f; }
 
 /* Theme: Blauw */
 body.theme-blue {
