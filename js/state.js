@@ -61,6 +61,7 @@ function applyTheme() {
   if (metaTheme && themeObj?.barColor) {
     metaTheme.setAttribute("content", themeObj.barColor);
   }
+  document.documentElement.style.backgroundColor = themeObj.barColor;
 }
 
 

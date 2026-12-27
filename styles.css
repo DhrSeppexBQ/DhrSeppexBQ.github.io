@@ -124,6 +124,7 @@ body.theme-ember button.primary { background: #f97316; color: #141110; }
 }
 
 html {
+  background: var(--bg);
   scrollbar-gutter: stable;
   overflow-y: scroll;
   font-size: clamp(14px, 3.6vw, 16px);
