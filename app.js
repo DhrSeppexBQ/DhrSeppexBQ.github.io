@@ -1447,10 +1447,11 @@ function renderSocialContent() {
 
     el.innerHTML = `
       <div class="chip-row" style="margin-bottom:10px;">
-        <span class="chip" style="${socialSort === "pushups" ? "background:var(--primary); color:#12160f;" : ""}" onclick="setSocialSort('pushups')">💪 Push-ups</span>
-        <span class="chip" style="${socialSort === "streak" ? "background:var(--primary); color:#12160f;" : ""}" onclick="setSocialSort('streak')">🔥 Creatine streak</span>
-        <span class="chip" style="${socialSort === "kcal" ? "background:var(--primary); color:#12160f;" : ""}" onclick="setSocialSort('kcal')">🍽️ Calorieën</span>
+        <button type="button" class="chip" style="flex:0 0 auto; ${socialSort === "pushups" ? "background:var(--primary); color:#12160f;" : ""}" onclick="setSocialSort('pushups')">💪 Push-ups</button>
+        <button type="button" class="chip" style="flex:0 0 auto; ${socialSort === "streak" ? "background:var(--primary); color:#12160f;" : ""}" onclick="setSocialSort('streak')">🔥 Creatine streak</button>
+        <button type="button" class="chip" style="flex:0 0 auto; ${socialSort === "kcal" ? "background:var(--primary); color:#12160f;" : ""}" onclick="setSocialSort('kcal')">🍽️ Calorieën</button>
       </div>
+
 
       <div>
         ${sorted.map((u, i) => {
