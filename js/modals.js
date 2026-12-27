@@ -74,24 +74,6 @@ function saveActivity(editId) {
   saveDb();
 }
 
-function saveActivity(editId) {
-  const name = document.getElementById("actName").value.trim();
-  const goal = parseInt(document.getElementById("actGoal").value) || 1;
-  const unit = document.getElementById("actUnit").value.trim() || "reps";
-  const increments = document.getElementById("actInc").value
-    .split(",").map(s => parseInt(s.trim())).filter(n => n > 0).slice(0, 3);
-  if (!name) return;
-
-  if (editId) {
-    const act = db.activities.find(a => a.id === editId);
-    if (act) Object.assign(act, { name, goal, unit, increments: increments.length ? increments : [1] });
-  } else {
-    db.activities.push({ id: Date.now(), name, goal, unit, increments: increments.length ? increments : [1] });
-  }
-  closeModal();
-  saveDb();
-}
-
 function deleteActivity(id) {
   db.activities = db.activities.filter(a => a.id !== id);
   closeModal();
