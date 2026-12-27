@@ -1,9 +1,9 @@
-const CACHE_NAME = "fitness-pwa-v15";
+const CACHE_NAME = "fitness-pwa-v17";
 const ASSETS = [
-  "../",
-  "../index.html",
-  "../manifest.json",
-  "../icon.svg",
+  "./",
+  "./index.html",
+  "./manifest.json",
+  "./icon.svg",
   "./app.js"
 ];
 
