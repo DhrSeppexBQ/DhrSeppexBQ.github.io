@@ -164,6 +164,9 @@ function renderActivities() {
     ${db.activities.map(a => {
       const total = getActivityTotal(day, a.id);
       const streak = getActivityStreak(a, selectedDateIso);
+      const hasSubs = a.subExercises && a.subExercises.length > 0;
+      const doneSubs = getSubDoneList(day, a.id);
+
       return `
         <section class="card">
           <div class="row">
@@ -173,9 +176,23 @@ function renderActivities() {
             </div>
             <button class="small" onclick="openActivityModal(${a.id})">Bewerk</button>
           </div>
-          <div class="btns">
-            ${a.increments.map(i => `<button onclick="logActivity(${a.id}, ${i})">+${i}</button>`).join("")}
-          </div>
+          ${hasSubs ? `
+            <div style="display:grid; gap:6px; margin-top:8px;">
+              ${a.subExercises.map(sub => {
+                const isDone = doneSubs.includes(sub.id);
+                return `
+                  <button type="button" onclick="toggleSubExercise(${a.id}, '${sub.id}')" style="display:flex; justify-content:space-between; align-items:center; text-align:left; ${isDone ? "background:var(--primary-soft); color:var(--primary);" : ""}">
+                    <span style="${isDone ? "text-decoration:line-through; opacity:0.85;" : ""}">${sub.name}</span>
+                    <span>${isDone ? "✓" : "○"}</span>
+                  </button>
+                `;
+              }).join("")}
+            </div>
+          ` : `
+            <div class="btns">
+              ${a.increments.map(i => `<button onclick="logActivity(${a.id}, ${i})">+${i}</button>`).join("")}
+            </div>
+          `}
         </section>
       `;
     }).join("")}

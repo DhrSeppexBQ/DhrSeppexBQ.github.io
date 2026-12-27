@@ -42,8 +42,10 @@ function saveActivity(editId) {
     .split(",").map(s => parseInt(s.trim())).filter(n => n > 0).slice(0, 3);
   if (!name) return;
 
-  const rawSubs = document.getElementById("actSubs").value
-    .split("\n").map(s => s.trim()).filter(Boolean);
+  const subsEl = document.getElementById("actSubs");
+  const rawSubs = subsEl
+    ? subsEl.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean)
+    : [];
 
   const subExercises = rawSubs.map((line, i) => ({
     id: `sub_${i}_${line.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 12)}`,
