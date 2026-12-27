@@ -718,18 +718,26 @@ async function requestPushPermission() {
 }
 
 async function sendTestNotification() {
-  if (!("serviceWorker" in navigator)) return;
-  if (Notification.permission !== "granted") {
-    alert("Geef eerst toestemming via de knop hiernaast.");
-    return;
+  try {
+    if (!("serviceWorker" in navigator)) {
+      alert("Service worker wordt niet ondersteund.");
+      return;
+    }
+    if (Notification.permission !== "granted") {
+      alert("Geef eerst toestemming voor meldingen.");
+      return;
+    }
+    const reg = await navigator.serviceWorker.ready;
+    await reg.showNotification("Tijd voor creatine!", {
+      body: "Vergeet je dagelijkse creatine niet af te vinken.",
+      tag: "fitness-test"
+    });
+    alert("Testmelding verzonden naar Android ✓");
+  } catch (err) {
+    alert("Fout bij melding: " + err.message);
   }
-  const reg = await navigator.serviceWorker.ready;
-  reg.showNotification("Tijd voor creatine!", {
-    body: "Vergeet je dagelijkse creatine niet af te vinken.",
-    icon: "icon.svg",
-    tag: "fitness-test"
-  });
 }
+
 
 function saveReminders() {
   db.reminders = {
