@@ -85,6 +85,58 @@
     .modal { background: #fff; border-radius: 18px; padding: 16px; width: 100%; max-width: 440px; max-height: 88vh; overflow-y: auto; }
     .chip-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
     .chip { background: #eef3e4; padding: 5px 10px; border-radius: 99px; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+    /* Basis: niets mag breder worden dan het scherm */
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      max-width: 100%;
+      overflow-x: hidden;
+      /* Dynamische tekstgrootte: minimaal 14px, schaalt met scherm, maximaal 16px */
+      font-size: clamp(14px, 3.6vw, 16px);
+    }
+
+    /* Hoofdcontainer: compact op gsm, gecentreerd op pc */
+    main, .container, .app {
+      width: 100%;
+      max-width: 600px;
+      margin: 0 auto;
+      padding: clamp(10px, 3vw, 20px);
+      padding-bottom: calc(80px + env(safe-area-inset-bottom));
+    }
+
+    /* Afbeeldingen en modals netjes binnen het scherm */
+    img, svg {
+      max-width: 100%;
+      height: auto;
+    }
+
+    .modal {
+      width: min(94vw, 480px);
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+
+    /* Extra compacter op smalle telefoons (bv. tot 480px breed) */
+    @media (max-width: 480px) {
+      h1 {
+        font-size: clamp(1.2rem, 5vw, 1.5rem);
+      }
+      h2 {
+        font-size: clamp(1.05rem, 4.2vw, 1.25rem);
+      }
+      .row {
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      button {
+        padding: 10px 12px;
+        font-size: 0.95rem;
+      }
+    }
   </style>
 </head>
 <body>
