@@ -1203,6 +1203,49 @@ async function signOutGoogle() {
   render();
 }
 
+function computePeriodStats(daysCount) {
+  const todayIso = toIso(new Date());
+  const pushupAct = (db.activities || []).find(a => /pompen|push/i.test(a.name));
+
+  let dates = Object.keys(db.days || {});
+  if (daysCount !== null) {
+    const cutoff = addDays(todayIso, -(daysCount - 1));
+    dates = dates.filter(iso => iso >= cutoff && iso <= todayIso);
+  }
+
+  let creatineDays = 0;
+  let totalPushups = 0;
+  let totalKcal = 0;
+  let kcalDays = 0;
+  let totalMonsterCans = 0;
+  let totalCaffeine = 0;
+
+  dates.forEach(iso => {
+    const d = db.days[iso];
+    if (!d) return;
+    if ((d.creatine || 0) >= db.creatineTarget) creatineDays++;
+    if (pushupAct) totalPushups += getActivityTotal(d, pushupAct.id);
+
+    const dayKcal = (d.meals || []).reduce((s, m) => s + (m.kcal || 0), 0);
+    if (dayKcal > 0) {
+      totalKcal += dayKcal;
+      kcalDays++;
+    }
+    totalMonsterCans += (d.monsterLogs || []).length;
+    totalCaffeine += (d.monsterLogs || []).reduce((s, m) => s + (m.caffeineMg || 0), 0);
+  });
+
+  return {
+    daysTracked: dates.length,
+    creatineDays,
+    totalPushups,
+    avgKcal: kcalDays > 0 ? Math.round(totalKcal / kcalDays) : 0,
+    totalKcal,
+    totalMonsterCans,
+    totalCaffeine
+  };
+}
+
 function buildPublicStats() {
   const todayIso = toIso(new Date());
   const day = getDay(todayIso);
@@ -1228,6 +1271,14 @@ function buildPublicStats() {
     streak: getActivityStreak(a, todayIso)
   }));
 
+  const periods = {
+    "1m": computePeriodStats(30),
+    "3m": computePeriodStats(90),
+    "6m": computePeriodStats(180),
+    "1y": computePeriodStats(365),
+    "lifetime": computePeriodStats(null)
+  };
+
   return {
     todayKcal: totalKcal,
     protein: totalP,
@@ -1239,10 +1290,10 @@ function buildPublicStats() {
     monsterCans,
     monsterCaffeine,
     activities,
+    periods,
     updatedAt: new Date().toISOString()
   };
 }
-
 
 let syncTimer = null;
 function scheduleCloudSync() {
@@ -1379,6 +1430,8 @@ function setSocialSort(sortKey) {
   renderSocialContent();
 }
 
+let friendPeriod = "today"; // "today" | "1m" | "3m" | "6m" | "1y" | "lifetime"
+
 function renderSocialContent() {
   const el = document.getElementById("socialContent");
   if (!el) return;
@@ -1403,8 +1456,15 @@ function renderSocialContent() {
         ${sorted.map((u, i) => {
           const s = u.public_stats || {};
           const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `#${i + 1}`;
+          const mainValue =
+            socialSort === "streak"
+              ? `🔥 ${s.creatineStreak || 0}d`
+              : socialSort === "kcal"
+                ? `${s.todayKcal || 0} kcal`
+                : `${s.pushups || 0} reps`;
+
           return `
-            <div class="list-item" style="cursor:pointer;" onclick="openFriendProfile('${u.id}')">
+            <div class="list-item" style="cursor:pointer;" onclick="openFriendProfile('${u.id}', 'today')">
               <div style="display:flex; align-items:center; gap:10px; min-width:0;">
                 <strong style="width:24px; text-align:center;">${medal}</strong>
                 ${u.avatar_url
@@ -1415,7 +1475,7 @@ function renderSocialContent() {
                   <div class="sub">${s.pushups || 0} push-ups • Creatine: ${s.creatineDone ? `✓ (${s.creatineStreak || 0}d)` : "✗"} • ${s.todayKcal || 0} kcal</div>
                 </div>
               </div>
-              <span class="sub">›</span>
+              <span class="badge" style="margin-left:6px;">${mainValue}</span>
             </div>
           `;
         }).join("") || `<p class="sub">Nog geen stats gevonden.</p>`}
@@ -1441,7 +1501,7 @@ function renderSocialContent() {
           : friends.map(u => {
               const s = u.public_stats || {};
               return `
-                <div class="list-item" style="cursor:pointer;" onclick="openFriendProfile('${u.id}')">
+                <div class="list-item" style="cursor:pointer;" onclick="openFriendProfile('${u.id}', 'today')">
                   <div style="display:flex; align-items:center; gap:10px;">
                     ${u.avatar_url
                       ? `<img src="${u.avatar_url}" alt="" class="avatar-icon" style="width:32px; height:32px;" />`
@@ -1460,36 +1520,96 @@ function renderSocialContent() {
   }
 }
 
-function openFriendProfile(userId) {
+function openFriendProfile(userId, period = friendPeriod) {
+  friendPeriod = period;
   const u = socialProfiles.find(x => x.id === userId);
   if (!u) return;
   const s = u.public_stats || {};
-  const acts = s.activities || [];
-
-  const actHtml = acts.length
-    ? acts.map(a => {
-        const pct = Math.min(100, a.goal ? Math.round((a.total / a.goal) * 100) : 0);
-        return `
-          <div style="margin-bottom:8px;">
-            <div class="row">
-              <strong>${a.name} ${a.streak > 0 ? `• 🔥 ${a.streak}d` : ""}</strong>
-              <span class="sub">${a.total} / ${a.goal} ${a.unit}</span>
-            </div>
-            <div class="progress-bar" style="margin:4px 0;"><div class="progress-fill" style="width:${pct}%"></div></div>
-          </div>
-        `;
-      }).join("")
-    : `<p class="sub">Nog geen activiteiten gesynchroniseerd.</p>`;
-
   const contentEl = document.getElementById("socialContent");
   if (!contentEl) return;
 
+  const periodTabs = [
+    { key: "today", label: "Vandaag" },
+    { key: "1m", label: "1M" },
+    { key: "3m", label: "3M" },
+    { key: "6m", label: "6M" },
+    { key: "1y", label: "1J" },
+    { key: "lifetime", label: "All" }
+  ];
+
+  const chipsHtml = `
+    <div class="chip-row" style="margin:8px 0 12px;">
+      ${periodTabs.map(p => `
+        <span class="chip" style="${friendPeriod === p.key ? "background:var(--primary); color:#12160f;" : ""}" onclick="openFriendProfile('${userId}', '${p.key}')">${p.label}</span>
+      `).join("")}
+    </div>
+  `;
+
+  let bodyHtml = "";
+  if (friendPeriod === "today") {
+    const acts = s.activities || [];
+    const actHtml = acts.length
+      ? acts.map(a => {
+          const pct = Math.min(100, a.goal ? Math.round((a.total / a.goal) * 100) : 0);
+          return `
+            <div style="margin-bottom:8px;">
+              <div class="row">
+                <strong>${a.name} ${a.streak > 0 ? `• 🔥 ${a.streak}d` : ""}</strong>
+                <span class="sub">${a.total} / ${a.goal} ${a.unit}</span>
+              </div>
+              <div class="progress-bar" style="margin:4px 0;"><div class="progress-fill" style="width:${pct}%"></div></div>
+            </div>
+          `;
+        }).join("")
+      : `<p class="sub">Nog geen activiteiten gesynchroniseerd.</p>`;
+
+    bodyHtml = `
+      <div class="card" style="margin-bottom:10px;">
+        <h2 style="margin-bottom:6px;">Voeding vandaag</h2>
+        <div class="row">
+          <strong>${s.todayKcal || 0} kcal</strong>
+          <span class="sub">E ${s.protein || 0}g • K ${s.carbs || 0}g • V ${s.fat || 0}g</span>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:10px;">
+        <h2 style="margin-bottom:6px;">Monster Energy</h2>
+        <div class="row">
+          <strong>${s.monsterCans || 0} blikje(s)</strong>
+          <span class="sub">${s.monsterCaffeine || 0} mg cafeïne</span>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:0;">
+        <h2 style="margin-bottom:8px;">Activiteiten vandaag</h2>
+        ${actHtml}
+      </div>
+    `;
+  } else {
+    const p = s.periods?.[friendPeriod];
+    if (!p) {
+      bodyHtml = `<p class="sub">Nog geen ${friendPeriod}-historiek beschikbaar (laat je vriend even de nieuwe app openen).</p>`;
+    } else {
+      const labelMap = { "1m": "Laatste 30 dagen", "3m": "Laatste 3 maanden", "6m": "Laatste 6 maanden", "1y": "Laatste jaar", "lifetime": "Lifetime totaal" };
+      bodyHtml = `
+        <div class="card" style="margin-bottom:10px;">
+          <h2 style="margin-bottom:8px;">${labelMap[friendPeriod] || friendPeriod}</h2>
+          <div class="list-item"><span>Creatine dagen</span><strong>${p.creatineDays || 0} dagen</strong></div>
+          <div class="list-item"><span>Totaal push-ups</span><strong>${p.totalPushups || 0} reps</strong></div>
+          <div class="list-item"><span>Gem. calorieën / dag</span><strong>${p.avgKcal || 0} kcal</strong></div>
+          <div class="list-item"><span>Monster blikjes</span><strong>${p.totalMonsterCans || 0} (${p.totalCaffeine || 0} mg)</strong></div>
+          <div class="list-item"><span>Gelogde dagen</span><strong>${p.daysTracked || 0} dagen</strong></div>
+        </div>
+      `;
+    }
+  }
+
   contentEl.innerHTML = `
-    <div style="margin-bottom:10px;">
+    <div style="margin-bottom:8px;">
       <button class="small" onclick="renderSocialContent()">← Terug</button>
     </div>
 
-    <div class="card hero" style="margin-bottom:10px;">
+    <div class="card hero" style="margin-bottom:6px;">
       <div style="display:flex; align-items:center; gap:10px;">
         ${u.avatar_url
           ? `<img src="${u.avatar_url}" alt="" class="avatar-icon" style="width:42px; height:42px;" />`
@@ -1501,26 +1621,8 @@ function openFriendProfile(userId) {
       </div>
     </div>
 
-    <div class="card" style="margin-bottom:10px;">
-      <h2 style="margin-bottom:6px;">Voeding vandaag</h2>
-      <div class="row">
-        <strong>${s.todayKcal || 0} kcal</strong>
-        <span class="sub">E ${s.protein || 0}g • K ${s.carbs || 0}g • V ${s.fat || 0}g</span>
-      </div>
-    </div>
-
-    <div class="card" style="margin-bottom:10px;">
-      <h2 style="margin-bottom:6px;">Monster Energy</h2>
-      <div class="row">
-        <strong>${s.monsterCans || 0} blikje(s)</strong>
-        <span class="sub">${s.monsterCaffeine || 0} mg cafeïne</span>
-      </div>
-    </div>
-
-    <div class="card" style="margin-bottom:0;">
-      <h2 style="margin-bottom:8px;">Activiteiten vandaag</h2>
-      ${actHtml}
-    </div>
+    ${chipsHtml}
+    ${bodyHtml}
   `;
 }
 
