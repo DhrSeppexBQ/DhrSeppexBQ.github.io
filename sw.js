@@ -1,10 +1,17 @@
-const CACHE_NAME = "fitness-pwa-v23";
+const CACHE_NAME = "fitness-pwa-v25";
 const ASSETS = [
   "./",
   "./index.html",
+  "./styles.css",
   "./manifest.json",
   "./icon.svg",
-  "./app.js"
+  "./js/config.js",
+  "./js/state.js",
+  "./js/push.js",
+  "./js/ui.js",
+  "./js/modals.js",
+  "./js/social.js",
+  "./js/main.js"
 ];
 
 self.addEventListener("install", (event) => {
@@ -33,7 +40,7 @@ self.addEventListener("push", (event) => {
   const title = "Fitness Tracker";
   const options = {
     body: "Tijd om je creatine of dagelijkse activiteiten af te vinken!",
-    icon: "../icon.svg",
+    icon: "./icon.svg",
     tag: "fitness-reminder"
   };
   event.waitUntil(self.registration.showNotification(title, options));
@@ -41,5 +48,5 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  event.waitUntil(clients.openWindow("../"));
+  event.waitUntil(clients.openWindow("./"));
 });

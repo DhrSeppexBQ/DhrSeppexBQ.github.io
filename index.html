@@ -10,280 +10,8 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.svg" />
-
+  <link rel="stylesheet" href="styles.css" />
   <title>Fitness Tracker</title>
-  <style>
-    :root {
-      --bg: #f3f6ef;
-      --card: #ffffff;
-      --primary: #4b7300;
-      --primary-soft: #e6efd5;
-      --text: #1c2214;
-      --muted: #5d6652;
-      --border: #dde5d0;
-      --warn: #b45309;
-      --danger: #b91c1c;
-    }
-    body.dark {
-      --bg: #12160f;
-      --card: #1b2117;
-      --primary: #8fc13a;
-      --primary-soft: #26331b;
-      --text: #eef3e8;
-      --muted: #9aa68f;
-      --border: #2c3525;
-    }
-    body.dark button { background: #262f20; color: var(--text); }
-    body.dark .chip { background: #262f20; color: var(--text); border: 1px solid var(--border); }
-    body.dark .list-item { border-bottom-color: var(--border); }
-    body.dark button.primary { background: var(--primary); color: #12160f; }
-    body.dark .tab-bar, body.dark .modal, body.dark input, body.dark select {
-      background: var(--card);
-      color: var(--text);
-      border-color: var(--border);
-    }
-    body.dark .progress-bar { background: #2b3424; }
-
-    *, *::before, *::after {
-      box-sizing: border-box;
-      font-family: system-ui, -apple-system, sans-serif;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    html {
-      scrollbar-gutter: stable;
-      overflow-y: scroll;
-      font-size: clamp(14px, 3.6vw, 16px);
-    }
-
-    body {
-      margin: 0 auto;
-      padding: calc(12px + env(safe-area-inset-top)) clamp(12px, 3.5vw, 16px) calc(92px + env(safe-area-inset-bottom));
-      background: var(--bg);
-      color: var(--text);
-      width: 100%;
-      max-width: 520px;
-      overflow-x: hidden;
-    }
-
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 14px;
-      padding-top: 2px;
-      gap: 10px;
-      min-width: 0;
-    }
-
-    header > div:first-child {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-      flex: 1;
-    }
-
-    header > div:last-child {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-
-    h1 {
-      font-size: clamp(1rem, 4.5vw, 1.4rem);
-      line-height: 1.2;
-      margin: 0;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    header button.small {
-      width: 36px;
-      height: 36px;
-      padding: 0;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1rem;
-      line-height: 1;
-      border-radius: 10px;
-    }
-
-    h2 { font-size: clamp(1rem, 4.2vw, 1.1rem); margin: 0 0 8px; }
-
-    .date-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 6px 8px;
-      margin-bottom: 12px;
-    }
-    .date-bar strong { font-size: 0.95rem; text-transform: capitalize; }
-
-    .week-strip {
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 6px;
-      margin-bottom: 12px;
-    }
-    .day-pill {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 6px 2px;
-      text-align: center;
-      cursor: pointer;
-      font-size: 0.72rem;
-    }
-    .day-pill.selected {
-      border-color: var(--primary);
-      background: var(--primary-soft);
-      font-weight: 700;
-    }
-    .dots { display: flex; justify-content: center; gap: 3px; margin-top: 4px; }
-    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--border); }
-    .dot.on { background: var(--primary); }
-    .dot.creatine { background: #0ea5e9; }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: clamp(12px, 3vw, 14px);
-      margin-bottom: 12px;
-    }
-    .hero { background: var(--primary-soft); border-color: #c7d9a3; }
-    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .title { font-weight: 700; font-size: 1rem; margin: 0 0 2px; }
-    .sub { color: var(--muted); font-size: 0.82rem; margin: 0; }
-
-    .progress-bar {
-      width: 100%;
-      height: 8px;
-      background: #e3e8db;
-      border-radius: 99px;
-      overflow: hidden;
-      margin: 8px 0;
-    }
-    .progress-fill { height: 100%; background: var(--primary); transition: width 0.2s ease; }
-    .progress-fill.warn { background: var(--warn); }
-    .progress-fill.danger { background: var(--danger); }
-
-    .btns { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
-    button {
-      border: none;
-      border-radius: 10px;
-      padding: 9px 12px;
-      font-weight: 600;
-      cursor: pointer;
-      font-size: 0.88rem;
-      background: #eef3e4;
-      color: var(--text);
-      flex: 1;
-    }
-    button.primary { background: var(--primary); color: #fff; }
-    button.danger { background: #fee2e2; color: var(--danger); }
-    button.small { flex: 0 0 auto; padding: 7px 11px; }
-    button:active { transform: scale(0.97); }
-
-    .badge { font-weight: 700; color: var(--primary); font-size: 0.9rem; white-space: nowrap; }
-    .warn-text { color: var(--warn); }
-    .danger-text { color: var(--danger); }
-
-    /* Vaste onderste navigatiebalk die niet verspringt */
-    .tab-bar {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      width: 100%;
-      max-width: 520px;
-      margin: 0 auto;
-      background: var(--card);
-      border-top: 1px solid var(--border);
-      display: flex;
-      justify-content: space-around;
-      align-items: center;
-      padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
-      z-index: 100;
-    }
-    .tab-btn {
-      background: transparent;
-      color: var(--muted);
-      flex: 1;
-      min-width: 0;
-      padding: 6px 4px;
-      font-size: 0.78rem;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 2px;
-      border-radius: 10px;
-      text-align: center;
-    }
-    .tab-btn.active { background: var(--primary-soft); color: var(--primary); font-weight: 700; }
-    .tab-btn span.ico { font-size: 1.15rem; }
-
-    .hidden { display: none !important; }
-    input, select {
-      width: 100%;
-      padding: 9px 10px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      font-size: 0.92rem;
-      background: #fff;
-      color: var(--text);
-    }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-    label { font-size: 0.78rem; color: var(--muted); display: block; margin-bottom: 3px; }
-    .list-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 8px 0;
-      border-bottom: 1px solid #eef2e7;
-      gap: 8px;
-    }
-    .list-item:last-child { border-bottom: none; }
-
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.45);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 200;
-    }
-    .modal {
-      background: var(--card);
-      border-radius: 18px;
-      padding: 16px;
-      width: min(94vw, 440px);
-      max-height: 88vh;
-      overflow-y: auto;
-    }
-    .chip-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
-    .chip { background: #eef3e4; padding: 5px 10px; border-radius: 99px; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
-    img, svg { max-width: 100%; height: auto; }
-
-    .avatar-icon {
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      object-fit: cover;
-      display: block;
-    }
-
-  </style>
 </head>
 <body>
   <header>
@@ -312,19 +40,11 @@
 
   <div class="week-strip" id="weekStrip"></div>
 
-  <!-- TAB: VANDAAG -->
   <main id="tab-today"></main>
-
-  <!-- TAB: ACTIVITEITEN -->
   <main id="tab-activities" class="hidden"></main>
-
-  <!-- TAB: MONSTER -->
   <main id="tab-monster" class="hidden"></main>
-
-  <!-- TAB: VOEDING & GEWICHT -->
   <main id="tab-nutrition" class="hidden"></main>
 
-  <!-- Bottom Navigation -->
   <nav class="tab-bar">
     <button class="tab-btn active" data-tab="today" onclick="switchTab('today')"><span class="ico">📅</span>Vandaag</button>
     <button class="tab-btn" data-tab="activities" onclick="switchTab('activities')"><span class="ico">💪</span>Activiteiten</button>
@@ -332,10 +52,15 @@
     <button class="tab-btn" data-tab="nutrition" onclick="switchTab('nutrition')"><span class="ico">🍽️</span>Voeding</button>
   </nav>
 
-  <!-- Modal Container -->
   <div id="modalRoot"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/push.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/modals.js"></script>
+  <script src="js/social.js"></script>
+  <script src="js/main.js"></script>
 </body>
 </html>
