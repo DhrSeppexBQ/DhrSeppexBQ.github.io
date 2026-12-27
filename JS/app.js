@@ -731,6 +731,68 @@ async function sendTestNotification() {
   });
 }
 
+function saveReminders() {
+  db.reminders = {
+    creatineEnabled: document.getElementById("remCreatineOn").checked,
+    creatineTime: document.getElementById("remCreatineTime").value,
+    activitiesEnabled: document.getElementById("remActOn").checked,
+    activitiesTime: document.getElementById("remActTime").value
+  };
+  closeModal();
+  saveDb();
+  syncPushPreferences(false);
+}
+
+function urlBase64ToUint8Array(base64String) {
+  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const rawData = atob(base64);
+  return Uint8Array.from([...rawData].map(c => c.charCodeAt(0)));
+}
+
+async function syncPushPreferences(showAlert = false) {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) return;
+  const reg = await navigator.serviceWorker.ready;
+  const sub = await reg.pushManager.getSubscription();
+  if (!sub) return;
+
+  const res = await fetch(`${PUSH_WORKER_URL}/subscribe`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      subscription: sub,
+      preferences: {
+        ...db.reminders,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Brussels"
+      }
+    })
+  });
+  if (showAlert) {
+    alert(res.ok ? "Tijden opgeslagen en gesynchroniseerd! ✓" : "Kon tijden niet opslaan bij worker.");
+  }
+}
+
+async function subscribeToPush() {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+    alert("Push wordt niet ondersteund op dit toestel.");
+    return;
+  }
+  const perm = await Notification.requestPermission();
+  if (perm !== "granted") {
+    alert("Meldingen zijn niet toegestaan.");
+    return;
+  }
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) {
+    sub = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+    });
+  }
+  await syncPushPreferences(true);
+}
+
 function openMealModal() {
   const libHtml = db.foodLibrary.length
     ? `<div class="sub"><strong>Lokale bibliotheek:</strong></div>` + db.foodLibrary.map((f, i) => `
@@ -943,48 +1005,3 @@ function importBackup(event) {
   reader.readAsText(file);
 }
 
-function openRemindersModal() {
-  const r = db.reminders;
-  document.getElementById("modalRoot").innerHTML = `
-    <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
-      <div class="modal">
-        <h2>Herinneringen</h2>
-        <p class="sub" style="margin-bottom:10px;">Voorkeurstijden worden opgeslagen. Voor automatische achtergrond-push op iPhone/Android kun je hier later een gratis Cloudflare Worker op aansluiten.</p>
-        <div style="display:grid; gap:10px;">
-          <div class="row">
-            <div><strong>Creatine</strong></div>
-            <input id="remCreatineTime" type="time" value="${r.creatineTime}" style="width:auto;" />
-            <input id="remCreatineOn" type="checkbox" ${r.creatineEnabled ? "checked" : ""} style="width:auto;" />
-          </div>
-          <div class="row">
-            <div><strong>Activiteiten</strong></div>
-            <input id="remActTime" type="time" value="${r.activitiesTime}" style="width:auto;" />
-            <input id="remActOn" type="checkbox" ${r.activitiesEnabled ? "checked" : ""} style="width:auto;" />
-          </div>
-          <div class="btns">
-            <button onclick="closeModal()">Annuleren</button>
-            <button class="primary" onclick="saveReminders()">Opslaan</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  `;
-}
-
-function saveReminders() {
-  db.reminders = {
-    creatineEnabled: document.getElementById("remCreatineOn").checked,
-    creatineTime: document.getElementById("remCreatineTime").value,
-    activitiesEnabled: document.getElementById("remActOn").checked,
-    activitiesTime: document.getElementById("remActTime").value
-  };
-  closeModal();
-  saveDb();
-}
-
-/* ---------- Service Worker ---------- */
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("JS/sw.js", { scope: "./" }).catch(console.error);
-}
-
-render();
