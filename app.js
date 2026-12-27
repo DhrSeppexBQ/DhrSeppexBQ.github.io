@@ -739,17 +739,49 @@ async function sendTestNotification() {
 }
 
 
-function saveReminders() {
-  db.reminders = {
-    creatineEnabled: document.getElementById("remCreatineOn").checked,
-    creatineTime: document.getElementById("remCreatineTime").value,
-    activitiesEnabled: document.getElementById("remActOn").checked,
-    activitiesTime: document.getElementById("remActTime").value
+// Voorbeeld: vervang de bestaande click-handler van je Opslaan-knop
+saveRemindersBtn.addEventListener("click", async () => {
+  // 1. Lees de huidige waarden uit je modal
+  const prefs = {
+    creatineEnabled: creatineEnabledCheckbox.checked,
+    creatineTime: creatineTimeInput.value,
+    activitiesEnabled: activitiesEnabledCheckbox.checked,
+    activitiesTime: activitiesTimeInput.value,
+    timeZone: "Europe/Brussels"
   };
-  closeModal();
-  saveDb();
-  syncPushPreferences(false);
-}
+
+  // 2. Sla lokaal op (zoals je al deed)
+  localStorage.setItem("reminderPrefs", JSON.stringify(prefs));
+
+  // 3. Als er minstens 1 herinnering aan staat, regel meteen de push-koppeling + sync naar Cloudflare
+  if (prefs.creatineEnabled || prefs.activitiesEnabled) {
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm === "granted" && "serviceWorker" in navigator) {
+        const reg = await navigator.serviceWorker.ready;
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) {
+          sub = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+          });
+        }
+
+        await fetch("https://winter-base-d35e.seppe-vdbroek.workers.dev/subscribe", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ subscription: sub, preferences: prefs })
+        });
+      }
+    } catch (err) {
+      console.error("Push synchronisatie mislukt:", err);
+    }
+  }
+
+  // Sluit de modal
+  closeRemindersModal();
+});
+
 
 function urlBase64ToUint8Array(base64String) {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
