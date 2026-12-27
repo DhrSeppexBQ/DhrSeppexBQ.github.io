@@ -1204,10 +1204,15 @@ async function signOutGoogle() {
 }
 
 function buildPublicStats() {
-  const day = getDay();
+  const day = getDay(toIso(new Date()));
   const totalKcal = (day.meals || []).reduce((s, m) => s + (m.kcal || 0), 0);
-  const creatineDone = day.habits?.creatine ? 1 : 0;
-  const pushups = day.habits?.pushups || 0;
+  const creatineDone = (day.creatine || 0) >= db.creatineTarget ? 1 : 0;
+
+  const pushupAct = (db.activities || []).find(a =>
+    /pompen|push/i.test(a.name)
+  );
+  const pushups = pushupAct ? getActivityTotal(day, pushupAct.id) : 0;
+
   return {
     todayKcal: totalKcal,
     creatineDone,
