@@ -6,11 +6,11 @@ const SUPABASE_URL = "https://dztuxwvkprwnvqjddumn.supabase.co";
 const SUPABASE_KEY = "sb_publishable_XWKbJtuW_DSNQs5ZPBlUDA_v3Q0KHRD";
 
 const THEMES = [
-  { id: "light", label: "Groen (licht)" },
-  { id: "dark", label: "Groen (donker)" },
-  { id: "stealth", label: "Zwart / Grijs" },
-  { id: "blue", label: "Blauw" },
-  { id: "ember", label: "Ember (oranje)" }
+  { id: "light", label: "Groen (licht)", barColor: "#f3f6ef" },
+  { id: "dark", label: "Groen (donker)", barColor: "#12160f" },
+  { id: "stealth", label: "Zwart / Grijs", barColor: "#0f0f10" },
+  { id: "blue", label: "Blauw", barColor: "#0c1420" },
+  { id: "ember", label: "Ember (oranje)", barColor: "#141110" }
 ];
 
 const MONSTER_FLAVORS = [

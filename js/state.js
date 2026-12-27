@@ -54,7 +54,15 @@ function applyTheme() {
   } else if (theme === "ember") {
     document.body.classList.add("dark", "theme-ember");
   }
+
+  // Laat de Android/browser statusbalk meekleuren
+  const themeObj = THEMES.find(t => t.id === theme);
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme && themeObj?.barColor) {
+    metaTheme.setAttribute("content", themeObj.barColor);
+  }
 }
+
 
 function setTheme(themeId) {
   db.theme = themeId;
