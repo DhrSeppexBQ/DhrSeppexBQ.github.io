@@ -2,6 +2,7 @@ const STORAGE_KEY = "fitness_pwa_db_v1";
 
 const VAPID_PUBLIC_KEY = "BMjY1fsJLQPDeF5iNu8REyaXmjKqVD2EqrxzXwR3DwcP55T9rP-imrDpitQ5PCpxtrD4pKeSCYDzizVV933I_JE";
 const PUSH_WORKER_URL = "https://winter-base-d35e.seppe-vdbroek.workers.dev";
+const SUPABASE_API_URL = "https://dztuxwvkprwnvqjddumn.supabase.co/rest/v1/"
 
 const MONSTER_FLAVORS = [
   { id: "white", name: "Ultra White", caffeineMg: 150, sugarG: 0, kcal: 11, ml: 500 },
@@ -63,6 +64,7 @@ function loadDb() {
 function saveDb() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
   render();
+  scheduleCloudSync();
 }
 
 function getDay(iso = selectedDateIso) {
@@ -1174,6 +1176,163 @@ function importBackup(event) {
   };
   reader.readAsText(file);
 }
+
+/* ---------- Supabase Auth, Cloud Sync & Leaderboard ---------- */
+const SUPABASE_URL = "https://dztuxvwkprwnvqjddumn.supabase.co";
+const SUPABASE_KEY = "PLAK_HIER_JOUW_PUBLISHABLE_KEY";
+
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let currentUser = null;
+
+async function initAuth() {
+  const { data: { session } } = await sb.auth.getSession();
+  currentUser = session?.user || null;
+
+  sb.auth.onAuthStateChange(async (_event, session) => {
+    currentUser = session?.user || null;
+    if (currentUser) {
+      await pullFromCloud();
+    }
+  });
+
+  if (currentUser) {
+    await pullFromCloud();
+  }
+}
+
+async function signInWithGoogle() {
+  const { error } = await sb.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: window.location.origin + window.location.pathname }
+  });
+  if (error) alert("Inloggen mislukt: " + error.message);
+}
+
+async function signOutGoogle() {
+  await sb.auth.signOut();
+  currentUser = null;
+  closeModal();
+  render();
+}
+
+function buildPublicStats() {
+  const day = getDay();
+  const totalKcal = (day.meals || []).reduce((s, m) => s + (m.kcal || 0), 0);
+  const creatineDone = day.habits?.creatine ? 1 : 0;
+  const pushups = day.habits?.pushups || 0;
+  return {
+    todayKcal: totalKcal,
+    creatineDone,
+    pushups,
+    updatedAt: new Date().toISOString()
+  };
+}
+
+let syncTimer = null;
+function scheduleCloudSync() {
+  if (!currentUser) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(pushToCloud, 1200);
+}
+
+async function pushToCloud() {
+  if (!currentUser) return;
+  const payload = {
+    id: currentUser.id,
+    display_name: currentUser.user_metadata?.full_name || currentUser.email.split("@")[0],
+    avatar_url: currentUser.user_metadata?.avatar_url || "",
+    app_data: db,
+    public_stats: buildPublicStats(),
+    updated_at: new Date().toISOString()
+  };
+  const { error } = await sb.from("user_profiles").upsert(payload);
+  if (error) console.error("Cloud sync fout:", error);
+}
+
+async function pullFromCloud() {
+  if (!currentUser) return;
+  const { data, error } = await sb
+    .from("user_profiles")
+    .select("app_data")
+    .eq("id", currentUser.id)
+    .maybeSingle();
+
+  if (error) {
+    console.error("Ophalen fout:", error);
+    return;
+  }
+  if (data && data.app_data && Object.keys(data.app_data).length > 0) {
+    db = { ...structuredClone(defaultDb), ...data.app_data };
+    localStorage.setItem(DB_KEY, JSON.stringify(db));
+    render();
+  } else {
+    // Eerste keer inloggen: huidige lokale data meteen naar de cloud zetten
+    await pushToCloud();
+  }
+}
+
+async function openAccountModal() {
+  if (!currentUser) {
+    document.getElementById("modalRoot").innerHTML = `
+      <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
+        <div class="modal">
+          <h2>Account & Leaderboard</h2>
+          <p class="sub" style="margin:8px 0 14px;">Log in met Google om je stats veilig in de cloud op te slaan en te vergelijken met je vrienden.</p>
+          <div class="btns">
+            <button onclick="closeModal()">Sluiten</button>
+            <button class="primary" onclick="signInWithGoogle()">Inloggen met Google</button>
+          </div>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  document.getElementById("modalRoot").innerHTML = `
+    <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
+      <div class="modal">
+        <h2>Leaderboard</h2>
+        <p class="sub" id="lbLoading">Stats van vandaag laden...</p>
+        <div id="lbList" style="margin:10px 0;"></div>
+        <div class="btns">
+          <button class="danger" onclick="signOutGoogle()">Uitloggen</button>
+          <button class="primary" onclick="closeModal()">Sluiten</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const { data, error } = await sb
+    .from("user_profiles")
+    .select("display_name, avatar_url, public_stats");
+
+  const loadingEl = document.getElementById("lbLoading");
+  const listEl = document.getElementById("lbList");
+  if (!listEl) return;
+
+  if (error) {
+    loadingEl.textContent = "Kon leaderboard niet laden.";
+    return;
+  }
+
+  loadingEl.textContent = `Ingelogd als ${currentUser.user_metadata?.full_name || currentUser.email}`;
+  const rows = (data || []).sort((a, b) => (b.public_stats?.pushups || 0) - (a.public_stats?.pushups || 0));
+
+  listEl.innerHTML = rows.map((u, i) => `
+    <div class="list-item">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <strong>#${i + 1}</strong>
+        <div>
+          <div class="title">${u.display_name || "Gebruiker"}</div>
+          <div class="sub">${u.public_stats?.pushups || 0} push-ups • Creatine: ${u.public_stats?.creatineDone ? "✓" : "✗"} • ${u.public_stats?.todayKcal || 0} kcal</div>
+        </div>
+      </div>
+    </div>
+  `).join("") || `<p class="sub">Nog geen stats gevonden.</p>`;
+}
+
+// Start auth zodra de pagina laadt
+initAuth();
 
 /* ---------- Service Worker ---------- */
 if ("serviceWorker" in navigator) {
