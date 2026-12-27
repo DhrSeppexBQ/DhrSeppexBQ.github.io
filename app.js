@@ -2,7 +2,7 @@ const STORAGE_KEY = "fitness_pwa_db_v1";
 
 const VAPID_PUBLIC_KEY = "BMjY1fsJLQPDeF5iNu8REyaXmjKqVD2EqrxzXwR3DwcP55T9rP-imrDpitQ5PCpxtrD4pKeSCYDzizVV933I_JE";
 const PUSH_WORKER_URL = "https://winter-base-d35e.seppe-vdbroek.workers.dev";
-const SUPABASE_API_URL = "https://dztuxwvkprwnvqjddumn.supabase.co/rest/v1/"
+const SUPABASE_API_URL = "https://dztuxwvkprwnvqjddumn.supabase.co"
 
 const MONSTER_FLAVORS = [
   { id: "white", name: "Ultra White", caffeineMg: 150, sugarG: 0, kcal: 11, ml: 500 },
