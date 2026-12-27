@@ -1204,22 +1204,45 @@ async function signOutGoogle() {
 }
 
 function buildPublicStats() {
-  const day = getDay(toIso(new Date()));
+  const todayIso = toIso(new Date());
+  const day = getDay(todayIso);
   const totalKcal = (day.meals || []).reduce((s, m) => s + (m.kcal || 0), 0);
-  const creatineDone = (day.creatine || 0) >= db.creatineTarget ? 1 : 0;
+  const totalP = Math.round((day.meals || []).reduce((s, m) => s + (m.protein || 0), 0) * 10) / 10;
+  const totalC = Math.round((day.meals || []).reduce((s, m) => s + (m.carbs || 0), 0) * 10) / 10;
+  const totalF = Math.round((day.meals || []).reduce((s, m) => s + (m.fat || 0), 0) * 10) / 10;
 
-  const pushupAct = (db.activities || []).find(a =>
-    /pompen|push/i.test(a.name)
-  );
+  const creatineDone = (day.creatine || 0) >= db.creatineTarget ? 1 : 0;
+  const creatineStreak = getCreatineStreak(todayIso);
+
+  const pushupAct = (db.activities || []).find(a => /pompen|push/i.test(a.name));
   const pushups = pushupAct ? getActivityTotal(day, pushupAct.id) : 0;
+
+  const monsterCans = (day.monsterLogs || []).length;
+  const monsterCaffeine = (day.monsterLogs || []).reduce((s, m) => s + (m.caffeineMg || 0), 0);
+
+  const activities = (db.activities || []).map(a => ({
+    name: a.name,
+    total: getActivityTotal(day, a.id),
+    goal: a.goal,
+    unit: a.unit,
+    streak: getActivityStreak(a, todayIso)
+  }));
 
   return {
     todayKcal: totalKcal,
+    protein: totalP,
+    carbs: totalC,
+    fat: totalF,
     creatineDone,
+    creatineStreak,
     pushups,
+    monsterCans,
+    monsterCaffeine,
+    activities,
     updatedAt: new Date().toISOString()
   };
 }
+
 
 let syncTimer = null;
 function scheduleCloudSync() {
@@ -1265,7 +1288,13 @@ async function pullFromCloud() {
   }
 }
 
-async function openAccountModal() {
+let socialTab = "leaderboard"; // "leaderboard" | "friends"
+let socialSort = "pushups";      // "pushups" | "kcal" | "streak"
+let socialProfiles = [];
+
+async function openAccountModal(tab = socialTab) {
+  socialTab = tab;
+
   if (!currentUser) {
     document.getElementById("modalRoot").innerHTML = `
       <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
@@ -1285,20 +1314,21 @@ async function openAccountModal() {
   document.getElementById("modalRoot").innerHTML = `
     <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
       <div class="modal">
-        <h2>Vrienden & Leaderboard</h2>
-        <p class="sub" id="lbLoading">Stats van vandaag laden...</p>
-        <div id="lbList" style="margin:10px 0;"></div>
-
-        <div style="margin-top:12px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.08);">
-          <div class="sub" style="margin-bottom:6px;">Vriend toevoegen (Google e-mail)</div>
-          <div style="display:flex; gap:6px;">
-            <input id="friendEmailInput" type="email" placeholder="vriend@gmail.com" style="flex:1; padding:8px 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:rgba(0,0,0,0.25); color:inherit;" />
-            <button class="primary" onclick="addFriendByEmail()">+</button>
-          </div>
-          <div id="friendMsg" class="sub" style="margin-top:4px;"></div>
+        <div class="row" style="margin-bottom:10px;">
+          <h2 style="margin:0;">Vrienden & Leaderboard</h2>
+          <button class="small" onclick="closeModal()">✕</button>
         </div>
 
-        <div class="btns" style="margin-top:12px;">
+        <div class="btns" style="margin:0 0 12px;">
+          <button id="tabBtnLb" class="${socialTab === "leaderboard" ? "primary" : ""}" onclick="switchSocialTab('leaderboard')">🏆 Leaderboard</button>
+          <button id="tabBtnFriends" class="${socialTab === "friends" ? "primary" : ""}" onclick="switchSocialTab('friends')">👥 Vrienden</button>
+        </div>
+
+        <div id="socialContent">
+          <p class="sub">Stats van vandaag laden...</p>
+        </div>
+
+        <div class="btns" style="margin-top:14px; border-top:1px solid var(--border); padding-top:10px;">
           <button class="danger" onclick="signOutGoogle()">Uitloggen</button>
           <button class="primary" onclick="closeModal()">Sluiten</button>
         </div>
@@ -1306,9 +1336,10 @@ async function openAccountModal() {
     </div>
   `;
 
+  // Sync eerst jouw allerlaatste stats naar de cloud
   await pushToCloud();
 
-  // Haal ID's van jouw vrienden op
+  // Haal vriendschappen op
   const { data: links } = await sb
     .from("friendships")
     .select("user_id, friend_id");
@@ -1324,32 +1355,174 @@ async function openAccountModal() {
     .select("id, display_name, avatar_url, public_stats")
     .in("id", Array.from(allowedIds));
 
-  const loadingEl = document.getElementById("lbLoading");
-  const listEl = document.getElementById("lbList");
-  if (!listEl) return;
+  const contentEl = document.getElementById("socialContent");
+  if (!contentEl) return;
 
   if (error) {
-    loadingEl.textContent = "Kon leaderboard niet laden.";
+    contentEl.innerHTML = `<p class="sub">Kon gegevens niet laden.</p>`;
     return;
   }
 
-  loadingEl.textContent = `Ingelogd als ${currentUser.user_metadata?.full_name || currentUser.email}`;
-  const rows = (data || []).sort((a, b) => (b.public_stats?.pushups || 0) - (a.public_stats?.pushups || 0));
+  socialProfiles = data || [];
+  renderSocialContent();
+}
 
-  listEl.innerHTML = rows.map((u, i) => `
-    <div class="list-item">
+function switchSocialTab(tab) {
+  socialTab = tab;
+  document.getElementById("tabBtnLb")?.classList.toggle("primary", tab === "leaderboard");
+  document.getElementById("tabBtnFriends")?.classList.toggle("primary", tab === "friends");
+  renderSocialContent();
+}
+
+function setSocialSort(sortKey) {
+  socialSort = sortKey;
+  renderSocialContent();
+}
+
+function renderSocialContent() {
+  const el = document.getElementById("socialContent");
+  if (!el) return;
+
+  if (socialTab === "leaderboard") {
+    const sorted = [...socialProfiles].sort((a, b) => {
+      const sa = a.public_stats || {};
+      const sbStats = b.public_stats || {};
+      if (socialSort === "kcal") return (sbStats.todayKcal || 0) - (sa.todayKcal || 0);
+      if (socialSort === "streak") return (sbStats.creatineStreak || 0) - (sa.creatineStreak || 0);
+      return (sbStats.pushups || 0) - (sa.pushups || 0);
+    });
+
+    el.innerHTML = `
+      <div class="chip-row" style="margin-bottom:10px;">
+        <span class="chip" style="${socialSort === "pushups" ? "background:var(--primary); color:#12160f;" : ""}" onclick="setSocialSort('pushups')">💪 Push-ups</span>
+        <span class="chip" style="${socialSort === "streak" ? "background:var(--primary); color:#12160f;" : ""}" onclick="setSocialSort('streak')">🔥 Creatine streak</span>
+        <span class="chip" style="${socialSort === "kcal" ? "background:var(--primary); color:#12160f;" : ""}" onclick="setSocialSort('kcal')">🍽️ Calorieën</span>
+      </div>
+
+      <div>
+        ${sorted.map((u, i) => {
+          const s = u.public_stats || {};
+          const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `#${i + 1}`;
+          return `
+            <div class="list-item" style="cursor:pointer;" onclick="openFriendProfile('${u.id}')">
+              <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+                <strong style="width:24px; text-align:center;">${medal}</strong>
+                ${u.avatar_url
+                  ? `<img src="${u.avatar_url}" alt="" class="avatar-icon" style="width:32px; height:32px; flex-shrink:0;" />`
+                  : `<span style="font-size:22px;">👤</span>`}
+                <div style="min-width:0;">
+                  <div class="title" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${u.display_name || "Vriend"}${u.id === currentUser.id ? " (jij)" : ""}</div>
+                  <div class="sub">${s.pushups || 0} push-ups • Creatine: ${s.creatineDone ? `✓ (${s.creatineStreak || 0}d)` : "✗"} • ${s.todayKcal || 0} kcal</div>
+                </div>
+              </div>
+              <span class="sub">›</span>
+            </div>
+          `;
+        }).join("") || `<p class="sub">Nog geen stats gevonden.</p>`}
+      </div>
+    `;
+  } else {
+    const friends = socialProfiles.filter(u => u.id !== currentUser.id);
+
+    el.innerHTML = `
+      <div style="margin-bottom:14px;">
+        <div class="sub" style="margin-bottom:6px;">Vriend toevoegen (Google e-mail)</div>
+        <div style="display:flex; gap:6px;">
+          <input id="friendEmailInput" type="email" placeholder="vriend@gmail.com" style="flex:1;" />
+          <button class="small primary" onclick="addFriendByEmail()">+</button>
+        </div>
+        <div id="friendMsg" class="sub" style="margin-top:4px;"></div>
+      </div>
+
+      <div style="border-top:1px solid var(--border); padding-top:10px;">
+        <div class="sub" style="margin-bottom:6px;"><strong>Jouw vrienden (${friends.length})</strong> — tik om stats te bekijken</div>
+        ${friends.length === 0
+          ? `<p class="sub">Je hebt nog geen vrienden toegevoegd.</p>`
+          : friends.map(u => {
+              const s = u.public_stats || {};
+              return `
+                <div class="list-item" style="cursor:pointer;" onclick="openFriendProfile('${u.id}')">
+                  <div style="display:flex; align-items:center; gap:10px;">
+                    ${u.avatar_url
+                      ? `<img src="${u.avatar_url}" alt="" class="avatar-icon" style="width:32px; height:32px;" />`
+                      : `<span style="font-size:22px;">👤</span>`}
+                    <div>
+                      <div class="title">${u.display_name || "Vriend"}</div>
+                      <div class="sub">Creatine: ${s.creatineDone ? "✓" : "✗"} • ${s.pushups || 0} push-ups • ${s.todayKcal || 0} kcal</div>
+                    </div>
+                  </div>
+                  <span class="badge">Bekijk ›</span>
+                </div>
+              `;
+            }).join("")}
+      </div>
+    `;
+  }
+}
+
+function openFriendProfile(userId) {
+  const u = socialProfiles.find(x => x.id === userId);
+  if (!u) return;
+  const s = u.public_stats || {};
+  const acts = s.activities || [];
+
+  const actHtml = acts.length
+    ? acts.map(a => {
+        const pct = Math.min(100, a.goal ? Math.round((a.total / a.goal) * 100) : 0);
+        return `
+          <div style="margin-bottom:8px;">
+            <div class="row">
+              <strong>${a.name} ${a.streak > 0 ? `• 🔥 ${a.streak}d` : ""}</strong>
+              <span class="sub">${a.total} / ${a.goal} ${a.unit}</span>
+            </div>
+            <div class="progress-bar" style="margin:4px 0;"><div class="progress-fill" style="width:${pct}%"></div></div>
+          </div>
+        `;
+      }).join("")
+    : `<p class="sub">Nog geen activiteiten gesynchroniseerd.</p>`;
+
+  const contentEl = document.getElementById("socialContent");
+  if (!contentEl) return;
+
+  contentEl.innerHTML = `
+    <div style="margin-bottom:10px;">
+      <button class="small" onclick="renderSocialContent()">← Terug</button>
+    </div>
+
+    <div class="card hero" style="margin-bottom:10px;">
       <div style="display:flex; align-items:center; gap:10px;">
-        <strong>#${i + 1}</strong>
-        ${u.avatar_url ? `<img src="${u.avatar_url}" alt="" class="avatar-icon" style="width:28px; height:28px;" />` : `<span style="font-size:20px;">👤</span>`}
+        ${u.avatar_url
+          ? `<img src="${u.avatar_url}" alt="" class="avatar-icon" style="width:42px; height:42px;" />`
+          : `<span style="font-size:28px;">👤</span>`}
         <div>
-          <div class="title">${u.display_name || "Vriend"}</div>
-          <div class="sub">${u.public_stats?.pushups || 0} push-ups • Creatine: ${u.public_stats?.creatineDone ? "✓" : "✗"} • ${u.public_stats?.todayKcal || 0} kcal</div>
+          <p class="title">${u.display_name || "Vriend"}</p>
+          <p class="sub">Creatine vandaag: ${s.creatineDone ? "✓ Klaar" : "Nog open"} • Streak: 🔥 ${s.creatineStreak || 0}d</p>
         </div>
       </div>
     </div>
-  `).join("") || `<p class="sub">Nog geen stats gevonden.</p>`;
-}
 
+    <div class="card" style="margin-bottom:10px;">
+      <h2 style="margin-bottom:6px;">Voeding vandaag</h2>
+      <div class="row">
+        <strong>${s.todayKcal || 0} kcal</strong>
+        <span class="sub">E ${s.protein || 0}g • K ${s.carbs || 0}g • V ${s.fat || 0}g</span>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:10px;">
+      <h2 style="margin-bottom:6px;">Monster Energy</h2>
+      <div class="row">
+        <strong>${s.monsterCans || 0} blikje(s)</strong>
+        <span class="sub">${s.monsterCaffeine || 0} mg cafeïne</span>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:0;">
+      <h2 style="margin-bottom:8px;">Activiteiten vandaag</h2>
+      ${actHtml}
+    </div>
+  `;
+}
 
 // Start auth zodra de pagina laadt
 initAuth();
