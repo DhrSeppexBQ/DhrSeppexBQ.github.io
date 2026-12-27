@@ -29,7 +29,11 @@ const defaultDb = {
     },
     days: {},
     monsterFlavors: structuredClone(MONSTER_FLAVORS),
+    foodLibrary: [],
+    customMeals: [],
 };
+
+const MEAL_CATEGORIES = ["Ontbijt", "Lunch", "Avond", "Snack"];
 
 let db = loadDb();
 if (!db.monsterFlavors) db.monsterFlavors = structuredClone(MONSTER_FLAVORS);
@@ -416,6 +420,31 @@ function renderNutrition() {
   const totalC = Math.round(day.meals.reduce((s, m) => s + m.carbs, 0) * 10) / 10;
   const totalF = Math.round(day.meals.reduce((s, m) => s + m.fat, 0) * 10) / 10;
 
+  const sectionsHtml = MEAL_CATEGORIES.map(cat => {
+  const items = day.meals.filter(m => (m.category || "Snack") === cat);
+    const catKcal = items.reduce((s, m) => s + m.kcal, 0);
+    return `
+      <section class="card">
+        <div class="row" style="margin-bottom:6px;">
+          <div>
+            <p class="title">${cat}</p>
+            <p class="sub">${catKcal} kcal</p>
+          </div>
+          <button class="small primary" onclick="openMealModal('${cat}')">+ Toevoegen</button>
+        </div>
+        ${items.length === 0 ? `<p class="sub">Nog niets gelogd.</p>` : items.map(m => `
+          <div class="list-item">
+            <div>
+              <div class="title">${m.name} (${m.qty} × ${m.unit})</div>
+              <div class="sub">${m.kcal} kcal • E ${m.protein}g • K ${m.carbs}g • V ${m.fat}g</div>
+            </div>
+            <button class="small danger" onclick="removeMeal(${m.id})">✕</button>
+          </div>
+        `).join("")}
+      </section>
+    `;
+  }).join("");
+
   document.getElementById("tab-nutrition").innerHTML = `
     <section class="card hero">
       <div class="row">
@@ -439,20 +468,10 @@ function renderNutrition() {
 
     <div class="row" style="margin: 12px 2px 6px;">
       <h2>Maaltijden</h2>
-      <button class="small primary" onclick="openMealModal()">+ Toevoegen</button>
+      <button class="small" onclick="openComboMealModal()">+ Maaltijd samenstellen</button>
     </div>
 
-    <section class="card">
-      ${day.meals.length === 0 ? `<p class="sub">Nog geen maaltijden gelogd.</p>` : day.meals.map(m => `
-        <div class="list-item">
-          <div>
-            <div class="title">${m.name} (${m.qty} × ${m.unit})</div>
-            <div class="sub">${m.kcal} kcal • E ${m.protein}g • K ${m.carbs}g • V ${m.fat}g</div>
-          </div>
-          <button class="small danger" onclick="removeMeal(${m.id})">✕</button>
-        </div>
-      `).join("")}
-    </section>
+    ${sectionsHtml}
   `;
 }
 
@@ -802,7 +821,19 @@ async function subscribeToPush() {
   await syncPushPreferences(true);
 }
 
-function openMealModal() {
+function openMealModal(defaultCategory = "Lunch") {
+  const combos = db.customMeals || [];
+  const comboHtml = combos.length
+    ? `<div class="sub"><strong>Samengestelde maaltijden:</strong></div>` + combos.map((c, i) => `
+        <div class="list-item" style="cursor:pointer; padding:5px 0;" onclick="pickComboMeal(${i})">
+          <div>
+            <strong>${c.name}</strong>
+            <div class="sub">${c.ingredients.map(ing => `${ing.name}`).join(" + ")}</div>
+          </div>
+          <span class="badge">${c.kcal} kcal</span>
+        </div>`).join("")
+    : "";
+
   const libHtml = db.foodLibrary.length
     ? `<div class="sub"><strong>Lokale bibliotheek:</strong></div>` + db.foodLibrary.map((f, i) => `
         <div class="list-item" style="cursor:pointer; padding:5px 0;" onclick="pickLibrary(${i})">
@@ -816,11 +847,18 @@ function openMealModal() {
       <div class="modal">
         <h2>Maaltijd / ingrediënt</h2>
         <div style="display:grid; gap:8px;">
+          <div>
+            <label>Moment</label>
+            <select id="mCategory">
+              ${MEAL_CATEGORIES.map(c => `<option value="${c}" ${c === defaultCategory ? "selected" : ""}>${c}</option>`).join("")}
+            </select>
+          </div>
           <div class="row">
             <input id="offQuery" placeholder="Zoek op Open Food Facts..." />
             <button class="small" onclick="searchOpenFoodFacts()">Zoek</button>
           </div>
           <div id="offResults" class="sub"></div>
+          ${comboHtml}
           ${libHtml}
           <div><label>Naam</label><input id="mName" placeholder="bv. Havermout" /></div>
           <div class="grid-2">
@@ -851,6 +889,129 @@ function openMealModal() {
       </div>
     </div>
   `;
+}
+
+function pickComboMeal(idx) {
+  const c = (db.customMeals || [])[idx];
+  if (!c) return;
+  document.getElementById("mName").value = c.name;
+  document.getElementById("mUnit").value = "portie";
+  document.getElementById("mQty").value = 1;
+  document.getElementById("mKcal").value = c.kcal;
+  document.getElementById("mP").value = c.protein;
+  document.getElementById("mC").value = c.carbs;
+  document.getElementById("mF").value = c.fat;
+  updateMealPreview();
+}
+
+function saveMeal() {
+  const name = document.getElementById("mName").value.trim();
+  const category = document.getElementById("mCategory")?.value || "Snack";
+  if (!name) return;
+  const s = getMealScaled();
+  if (document.getElementById("mSaveLib").checked) {
+    db.foodLibrary.unshift({
+      name, unit: s.unit, kcal: s.baseKcal, protein: s.baseP, carbs: s.baseC, fat: s.baseF
+    });
+  }
+  getDay().meals.push({ id: Date.now(), category, name, qty: s.qty, unit: s.unit, kcal: s.kcal, protein: s.protein, carbs: s.carbs, fat: s.fat });
+  closeModal();
+  saveDb();
+}
+
+let draftComboIngredients = [];
+
+function openComboMealModal() {
+  draftComboIngredients = [];
+  renderComboMealModal();
+}
+
+function renderComboMealModal() {
+  const libOptions = db.foodLibrary.length
+    ? db.foodLibrary.map((f, i) => `<option value="${i}">${f.name} (${f.kcal} kcal / ${f.unit})</option>`).join("")
+    : `<option value="">(Sla eerst producten op in je bibliotheek)</option>`;
+
+  const totKcal = draftComboIngredients.reduce((s, x) => s + x.kcal, 0);
+  const totP = Math.round(draftComboIngredients.reduce((s, x) => s + x.protein, 0) * 10) / 10;
+  const totC = Math.round(draftComboIngredients.reduce((s, x) => s + x.carbs, 0) * 10) / 10;
+  const totF = Math.round(draftComboIngredients.reduce((s, x) => s + x.fat, 0) * 10) / 10;
+
+  document.getElementById("modalRoot").innerHTML = `
+    <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
+      <div class="modal">
+        <h2>Maaltijd samenstellen</h2>
+        <div style="display:grid; gap:10px;">
+          <div>
+            <label>Naam van de maaltijd</label>
+            <input id="comboName" placeholder="bv. Boterham met préparé" />
+          </div>
+
+          <div class="card" style="margin:0;">
+            <label>Ingrediënt toevoegen uit bibliotheek</label>
+            <div class="row">
+              <select id="comboLibSelect">${libOptions}</select>
+              <button class="small primary" onclick="addLibToCombo()">+</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="sub" style="margin-bottom:4px;"><strong>Ingrediënten (${draftComboIngredients.length}):</strong></div>
+            ${draftComboIngredients.length === 0 ? `<p class="sub">Nog geen ingrediënten toegevoegd.</p>` : draftComboIngredients.map((ing, i) => `
+              <div class="list-item">
+                <div>
+                  <strong>${ing.name}</strong> <span class="sub">(${ing.unit})</span>
+                  <div class="sub">${ing.kcal} kcal • E ${ing.protein}g • K ${ing.carbs}g • V ${ing.fat}g</div>
+                </div>
+                <button class="small danger" onclick="removeComboIng(${i})">✕</button>
+              </div>
+            `).join("")}
+          </div>
+
+          <p class="badge">Totaal: ${totKcal} kcal • E ${totP}g • K ${totC}g • V ${totF}g</p>
+
+          <div class="btns">
+            <button onclick="closeModal()">Annuleren</button>
+            <button class="primary" onclick="saveComboMeal()">Opslaan</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function addLibToCombo() {
+  const sel = document.getElementById("comboLibSelect");
+  const idx = parseInt(sel.value, 10);
+  const f = db.foodLibrary[idx];
+  if (!f) return;
+  draftComboIngredients.push({ ...f });
+  const currentName = document.getElementById("comboName")?.value || "";
+  renderComboMealModal();
+  if (currentName) document.getElementById("comboName").value = currentName;
+}
+
+function removeComboIng(idx) {
+  const currentName = document.getElementById("comboName")?.value || "";
+  draftComboIngredients.splice(idx, 1);
+  renderComboMealModal();
+  if (currentName) document.getElementById("comboName").value = currentName;
+}
+
+function saveComboMeal() {
+  const name = document.getElementById("comboName").value.trim();
+  if (!name || draftComboIngredients.length === 0) return;
+  if (!db.customMeals) db.customMeals = [];
+  db.customMeals.unshift({
+    id: Date.now(),
+    name,
+    ingredients: [...draftComboIngredients],
+    kcal: draftComboIngredients.reduce((s, x) => s + x.kcal, 0),
+    protein: Math.round(draftComboIngredients.reduce((s, x) => s + x.protein, 0) * 10) / 10,
+    carbs: Math.round(draftComboIngredients.reduce((s, x) => s + x.carbs, 0) * 10) / 10,
+    fat: Math.round(draftComboIngredients.reduce((s, x) => s + x.fat, 0) * 10) / 10
+  });
+  closeModal();
+  saveDb();
 }
 
 function pickLibrary(idx) {
