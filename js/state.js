@@ -156,6 +156,10 @@ function jumpToToday() {
 }
 
 function getActivityTotal(day, actId) {
+  const act = db.activities.find(a => a.id === actId);
+  if (act && act.subExercises && act.subExercises.length > 0) {
+    return (day?.subLogs?.[actId] || []).length;
+  }
   const logs = day?.activityLogs?.[actId] || [];
   return logs.reduce((s, v) => s + v, 0);
 }
@@ -195,6 +199,24 @@ function undoActivity(actId) {
     day.activityLogs[actId].pop();
     saveDb();
   }
+}
+
+function toggleSubExercise(actId, subId) {
+  const day = getDay();
+  if (!day.subLogs) day.subLogs = {};
+  if (!day.subLogs[actId]) day.subLogs[actId] = [];
+
+  const idx = day.subLogs[actId].indexOf(subId);
+  if (idx > -1) {
+    day.subLogs[actId].splice(idx, 1);
+  } else {
+    day.subLogs[actId].push(subId);
+  }
+  saveDb();
+}
+
+function getSubDoneList(day, actId) {
+  return day?.subLogs?.[actId] || [];
 }
 
 function adjustCreatine(delta) {

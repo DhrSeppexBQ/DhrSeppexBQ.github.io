@@ -4,17 +4,26 @@ function closeModal() {
 
 function openActivityModal(editId = null) {
   const act = editId ? db.activities.find(a => a.id === editId) : null;
+  const subText = act?.subExercises ? act.subExercises.map(s => s.name).join("\n") : "";
+
   document.getElementById("modalRoot").innerHTML = `
     <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
       <div class="modal">
         <h2>${act ? "Activiteit bewerken" : "Nieuwe activiteit"}</h2>
         <div style="display:grid; gap:10px;">
-          <div><label>Naam</label><input id="actName" value="${act?.name ?? ""}" placeholder="bv. Plank" /></div>
+          <div><label>Naam</label><input id="actName" value="${act?.name ?? ""}" placeholder="bv. Shin splints routine" /></div>
           <div class="grid-2">
             <div><label>Dagdoel</label><input id="actGoal" type="number" value="${act?.goal ?? 50}" /></div>
             <div><label>Eenheid</label><input id="actUnit" value="${act?.unit ?? "reps"}" /></div>
           </div>
           <div><label>Snelknoppen (komma's)</label><input id="actInc" value="${act ? act.increments.join(",") : "10,20,25"}" /></div>
+          <div>
+            <label>Sub-oefeningen (optioneel, 1 per regel)</label>
+            <textarea id="actSubs" rows="4" placeholder="Tibialis raises (2×15)
+Calf raises (3×12)
+Soleus stretch (2×30s)" style="width:100%; padding:9px 10px; border:1px solid var(--border); border-radius:10px; font-size:0.9rem; background:var(--card); color:var(--text); resize:vertical;">${subText}</textarea>
+            <p class="sub" style="margin-top:4px;">Vul je hier iets in? Dan wordt de activiteit een afvinklijstje.</p>
+          </div>
           ${act ? `<button class="danger" onclick="deleteActivity(${act.id})">🗑 Activiteit verwijderen</button>` : ""}
           <div class="btns">
             <button onclick="closeModal()">Annuleren</button>
@@ -24,6 +33,43 @@ function openActivityModal(editId = null) {
       </div>
     </div>
   `;
+}
+
+function saveActivity(editId) {
+  const name = document.getElementById("actName").value.trim();
+  const unit = document.getElementById("actUnit").value.trim() || "reps";
+  const increments = document.getElementById("actInc").value
+    .split(",").map(s => parseInt(s.trim())).filter(n => n > 0).slice(0, 3);
+  if (!name) return;
+
+  const rawSubs = document.getElementById("actSubs").value
+    .split("\n").map(s => s.trim()).filter(Boolean);
+
+  const subExercises = rawSubs.map((line, i) => ({
+    id: `sub_${i}_${line.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 12)}`,
+    name: line
+  }));
+
+  const goal = subExercises.length > 0
+    ? subExercises.length
+    : (parseInt(document.getElementById("actGoal").value) || 1);
+
+  const payload = {
+    name,
+    goal,
+    unit: subExercises.length > 0 ? "oef." : unit,
+    increments: increments.length ? increments : [1],
+    subExercises
+  };
+
+  if (editId) {
+    const act = db.activities.find(a => a.id === editId);
+    if (act) Object.assign(act, payload);
+  } else {
+    db.activities.push({ id: Date.now(), ...payload });
+  }
+  closeModal();
+  saveDb();
 }
 
 function saveActivity(editId) {

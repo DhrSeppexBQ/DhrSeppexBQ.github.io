@@ -111,28 +111,45 @@ function renderToday() {
       <button class="small" onclick="switchTab('activities')">Beheren</button>
     </div>
     ${db.activities.map(a => {
-      const total = getActivityTotal(day, a.id);
-      const streak = getActivityStreak(a, selectedDateIso);
-      const aPct = Math.min(100, (total / a.goal) * 100);
-      const hasUndo = (day.activityLogs[a.id] || []).length > 0;
-      return `
-        <section class="card">
-          <div class="row">
-            <div>
-              <p class="title">${a.name} ${streak > 0 ? `• 🔥 ${streak}d` : ""}</p>
-              <p class="sub">${total} / ${a.goal} ${a.unit}</p>
-            </div>
+        const total = getActivityTotal(day, a.id);
+        const streak = getActivityStreak(a, selectedDateIso);
+        const aPct = Math.min(100, (total / a.goal) * 100);
+        const hasSubs = a.subExercises && a.subExercises.length > 0;
+        const doneSubs = getSubDoneList(day, a.id);
+        const hasUndo = !hasSubs && (day.activityLogs[a.id] || []).length > 0;
+
+        return `
+            <section class="card">
             <div class="row">
-              ${hasUndo ? `<button class="small" onclick="undoActivity(${a.id})" title="Ongedaan maken">↩</button>` : ""}
-              <span class="badge">${total >= a.goal ? "✓" : Math.round(aPct) + "%"}</span>
+                <div>
+                <p class="title">${a.name} ${streak > 0 ? `• 🔥 ${streak}d` : ""}</p>
+                <p class="sub">${total} / ${a.goal} ${a.unit}</p>
+                </div>
+                <div class="row">
+                ${hasUndo ? `<button class="small" onclick="undoActivity(${a.id})" title="Ongedaan maken">↩</button>` : ""}
+                <span class="badge">${total >= a.goal ? "✓" : Math.round(aPct) + "%"}</span>
+                </div>
             </div>
-          </div>
-          <div class="progress-bar"><div class="progress-fill" style="width:${aPct}%"></div></div>
-          <div class="btns">
-            ${a.increments.map(i => `<button onclick="logActivity(${a.id}, ${i})">+${i}</button>`).join("")}
-          </div>
-        </section>
-      `;
+            <div class="progress-bar"><div class="progress-fill" style="width:${aPct}%"></div></div>
+            ${hasSubs ? `
+                <div style="display:grid; gap:6px; margin-top:8px;">
+                ${a.subExercises.map(sub => {
+                    const isDone = doneSubs.includes(sub.id);
+                    return `
+                    <button type="button" onclick="toggleSubExercise(${a.id}, '${sub.id}')" style="display:flex; justify-content:space-between; align-items:center; text-align:left; ${isDone ? "background:var(--primary-soft); color:var(--primary);" : ""}">
+                        <span style="${isDone ? "text-decoration:line-through; opacity:0.85;" : ""}">${sub.name}</span>
+                        <span>${isDone ? "✓" : "○"}</span>
+                    </button>
+                    `;
+                }).join("")}
+                </div>
+            ` : `
+                <div class="btns">
+                ${a.increments.map(i => `<button onclick="logActivity(${a.id}, ${i})">+${i}</button>`).join("")}
+                </div>
+            `}
+            </section>
+        `;
     }).join("")}
   `;
 }
