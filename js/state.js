@@ -36,12 +36,32 @@ function getDay(iso = selectedDateIso) {
   return db.days[iso];
 }
 
+function getCurrentTheme() {
+  if (db.theme) return db.theme;
+  return db.darkMode ? "dark" : "light";
+}
+
 function applyTheme() {
-  document.body.classList.toggle("dark", !!db.darkMode);
+  const theme = getCurrentTheme();
+  document.body.classList.remove("dark", "theme-stealth", "theme-blue", "theme-ember");
+
+  if (theme === "dark") {
+    document.body.classList.add("dark");
+  } else if (theme === "stealth") {
+    document.body.classList.add("dark", "theme-stealth");
+  } else if (theme === "blue") {
+    document.body.classList.add("dark", "theme-blue");
+  } else if (theme === "ember") {
+    document.body.classList.add("dark", "theme-ember");
+  }
 }
 
 function toggleTheme() {
-  db.darkMode = !db.darkMode;
+  const order = THEMES.map(t => t.id);
+  const current = getCurrentTheme();
+  const next = order[(order.indexOf(current) + 1) % order.length];
+  db.theme = next;
+  db.darkMode = next !== "light";
   saveDb();
 }
 

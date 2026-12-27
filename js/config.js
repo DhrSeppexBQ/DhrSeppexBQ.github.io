@@ -5,6 +5,14 @@ const PUSH_WORKER_URL = "https://winter-base-d35e.seppe-vdbroek.workers.dev";
 const SUPABASE_URL = "https://dztuxwvkprwnvqjddumn.supabase.co";
 const SUPABASE_KEY = "sb_publishable_XWKbJtuW_DSNQs5ZPBlUDA_v3Q0KHRD";
 
+const THEMES = [
+  { id: "light", label: "Groen (licht)" },
+  { id: "dark", label: "Groen (donker)" },
+  { id: "stealth", label: "Zwart / Grijs" },
+  { id: "blue", label: "Blauw" },
+  { id: "ember", label: "Ember (oranje)" }
+];
+
 const MONSTER_FLAVORS = [
   { id: "white", name: "Ultra White", caffeineMg: 150, sugarG: 0, kcal: 11, ml: 500 },
   { id: "original", name: "Original Green", caffeineMg: 160, sugarG: 55, kcal: 237, ml: 500 },
@@ -15,6 +23,7 @@ const MONSTER_FLAVORS = [
 ];
 
 const defaultDb = {
+  theme: "light",
   darkMode: false,
   creatineTarget: 5,
   caffeineLimitMg: 400,
